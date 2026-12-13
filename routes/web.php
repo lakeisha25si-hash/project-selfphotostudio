@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
+use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
@@ -68,6 +70,17 @@ Route::prefix('admin')
     ->middleware(['auth', EnsureUserIsAdmin::class])
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/reservasi', [AdminReservationController::class, 'index'])->name('reservations.index');
+        Route::patch('/reservasi/{reservation}/konfirmasi', [AdminReservationController::class, 'confirm'])->name('reservations.confirm');
+        Route::patch('/reservasi/{reservation}/tolak', [AdminReservationController::class, 'cancel'])->name('reservations.cancel');
+        Route::patch('/reservasi/{reservation}/selesai', [AdminReservationController::class, 'complete'])->name('reservations.complete');
+        Route::patch('/pembayaran/{payment}/verifikasi', [AdminReservationController::class, 'verifyPayment'])->name('payments.verify');
+
+        Route::get('/jadwal', [AdminScheduleController::class, 'index'])->name('schedules.index');
+        Route::post('/jadwal', [AdminScheduleController::class, 'store'])->name('schedules.store');
+        Route::patch('/jadwal/{schedule}/toggle', [AdminScheduleController::class, 'toggle'])->name('schedules.toggle');
+        Route::delete('/jadwal/{schedule}', [AdminScheduleController::class, 'destroy'])->name('schedules.destroy');
     });
 
 /*
