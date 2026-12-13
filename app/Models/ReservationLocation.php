@@ -25,14 +25,15 @@ class ReservationLocation extends Model
     /**
      * Label zona jarak, dibaca dari config/transport.php.
      */
-   protected function zoneLabel(): Attribute
-{
-    return Attribute::get(
-        fn () => config("transport.zones.{$this->district}.label")
-            ?? collect(config('transport.zones'))
-                ->firstWhere('label', $this->district)['label'] ?? null
-    );
-}
+    protected function zoneLabel(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            $zone = config("transport.zones.{$this->district}")
+                ?? collect(config('transport.zones'))->firstWhere('label', $this->district);
+
+            return $zone['label'] ?? null;
+        });
+    }
 
     public function reservation(): BelongsTo
     {

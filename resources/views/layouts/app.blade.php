@@ -15,14 +15,14 @@
                 self<span class="text-olive">.</span>studio
             </a>
 
-            <button data-menu-toggle class="rounded-full border border-line px-4 py-2 text-sm md:hidden">
+            <button type="button" data-menu-toggle class="rounded-full border border-line px-4 py-2 text-sm md:hidden">
                 Menu
             </button>
 
             <div data-menu class="hidden absolute left-0 right-0 top-[76px] border-b border-line bg-paper p-5 md:static md:flex md:items-center md:gap-8 md:border-0 md:bg-transparent md:p-0">
                 <a href="{{ route('home') }}" class="block py-2 text-sm font-medium hover:text-olive">Beranda</a>
-                <a href="#layanan" class="block py-2 text-sm font-medium hover:text-olive">Layanan</a>
-                <a href="#tentang" class="block py-2 text-sm font-medium hover:text-olive">Tentang Kami</a>
+                <a href="{{ route('home') }}#layanan" class="block py-2 text-sm font-medium hover:text-olive">Layanan</a>
+                <a href="{{ route('home') }}#tentang" class="block py-2 text-sm font-medium hover:text-olive">Tentang Kami</a>
 
                 @auth
                     @if(auth()->user()->isAdmin())
@@ -33,7 +33,7 @@
 
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
-                        <button class="btn-primary mt-2 md:mt-0">Keluar</button>
+                        <button type="submit" class="btn-primary mt-2 md:mt-0">Keluar</button>
                     </form>
                 @else
                     <div class="flex flex-col gap-3 pt-3 md:flex-row md:pt-0">

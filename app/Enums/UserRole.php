@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Enums;
 
 enum UserRole: string
@@ -6,6 +7,9 @@ enum UserRole: string
     case Admin = 'admin';
     case Customer = 'customer';
 
+    /**
+     * Label yang ditampilkan di antarmuka.
+     */
     public function label(): string
     {
         return match ($this) {

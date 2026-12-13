@@ -13,8 +13,8 @@
             @csrf
 
             <div>
-                <label class="mb-2 block text-sm font-semibold">Email</label>
-                <input type="email" name="email" value="{{ old('email') }}"
+                <label for="email" class="mb-2 block text-sm font-semibold">Email</label>
+                <input id="email" type="email" name="email" value="{{ old('email') }}"
                     class="form-field" placeholder="nama@email.com" required>
                 @error('email')
                     <p class="mt-1 text-sm text-accent">{{ $message }}</p>
@@ -22,8 +22,8 @@
             </div>
 
             <div>
-                <label class="mb-2 block text-sm font-semibold">Password</label>
-                <input type="password" name="password"
+                <label for="password" class="mb-2 block text-sm font-semibold">Password</label>
+                <input id="password" type="password" name="password"
                     class="form-field" placeholder="Masukkan password" required>
                 @error('password')
                     <p class="mt-1 text-sm text-accent">{{ $message }}</p>
@@ -31,7 +31,7 @@
             </div>
 
             <label class="flex items-center gap-2 text-sm text-muted">
-                <input type="checkbox" name="remember" value="1" class="accent-olive">
+                <input type="checkbox" name="remember" value="1" class="accent-olive" @checked(old('remember'))>
                 Ingat saya
             </label>
 

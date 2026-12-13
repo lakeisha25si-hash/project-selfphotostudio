@@ -13,36 +13,44 @@
             @csrf
 
             <div>
-                <label class="mb-2 block text-sm font-semibold">Nama lengkap</label>
-                <input type="text" name="name" value="{{ old('name') }}"
+                <label for="name" class="mb-2 block text-sm font-semibold">Nama lengkap</label>
+                <input id="name" type="text" name="name" value="{{ old('name') }}"
                     class="form-field" placeholder="Nama kamu" required>
-                @error('name') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                @error('name')
+                    <p class="mt-1 text-sm text-accent">{{ $message }}</p>
+                @enderror
             </div>
 
             <div>
-                <label class="mb-2 block text-sm font-semibold">Email</label>
-                <input type="email" name="email" value="{{ old('email') }}"
+                <label for="email" class="mb-2 block text-sm font-semibold">Email</label>
+                <input id="email" type="email" name="email" value="{{ old('email') }}"
                     class="form-field" placeholder="nama@email.com" required>
-                @error('email') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                @error('email')
+                    <p class="mt-1 text-sm text-accent">{{ $message }}</p>
+                @enderror
             </div>
 
             <div>
-                <label class="mb-2 block text-sm font-semibold">Nomor telepon</label>
-                <input type="tel" name="phone" value="{{ old('phone') }}"
+                <label for="phone" class="mb-2 block text-sm font-semibold">Nomor telepon</label>
+                <input id="phone" type="tel" name="phone" value="{{ old('phone') }}"
                     class="form-field" placeholder="08xxxxxxxxxx">
-                @error('phone') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                @error('phone')
+                    <p class="mt-1 text-sm text-accent">{{ $message }}</p>
+                @enderror
             </div>
 
             <div>
-                <label class="mb-2 block text-sm font-semibold">Password</label>
-                <input type="password" name="password"
+                <label for="password" class="mb-2 block text-sm font-semibold">Password</label>
+                <input id="password" type="password" name="password"
                     class="form-field" placeholder="Minimal 8 karakter" required>
-                @error('password') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                @error('password')
+                    <p class="mt-1 text-sm text-accent">{{ $message }}</p>
+                @enderror
             </div>
 
             <div>
-                <label class="mb-2 block text-sm font-semibold">Konfirmasi password</label>
-                <input type="password" name="password_confirmation"
+                <label for="password_confirmation" class="mb-2 block text-sm font-semibold">Konfirmasi password</label>
+                <input id="password_confirmation" type="password" name="password_confirmation"
                     class="form-field" placeholder="Ulangi password" required>
             </div>
 

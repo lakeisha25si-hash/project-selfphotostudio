@@ -21,6 +21,9 @@
 /storage/*.key
 /storage/pail
 /vendor
+/laragon.exe
+/laragon/
+/usr/
 _ide_helper.php
 Homestead.json
 Homestead.yaml
