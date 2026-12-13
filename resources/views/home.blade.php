@@ -2,34 +2,530 @@
 
 @section('title', 'Beranda')
 
-@section('content')
-    <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-2 md:py-24">
-        <div class="reveal">
-            <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Self photo studio</p>
+@php
+    use App\Enums\ServiceType;
+    use Illuminate\Support\Facades\Route;
+    use Illuminate\Support\Facades\Storage;
 
-            <h1 class="mt-4 text-4xl font-bold sm:text-title">
+    $services = $services ?? collect();
+    $featuredPackages = $featuredPackages ?? collect();
+    $galleries = $galleries ?? collect();
+    $testimonials = $testimonials ?? collect();
+    $transportZones = $transportZones ?? [];
+
+    $resolveSlotUrl = static function (string $slotKey): ?string {
+        $slot = config('assets.slots.'.$slotKey);
+
+        if (is_array($slot)) {
+            return $slot['url'] ?? $slot['src'] ?? $slot['path'] ?? null;
+        }
+
+        return is_string($slot) && $slot !== '' ? $slot : null;
+    };
+
+    $resolveSlotAlt = static function (string $slotKey, string $fallback): string {
+        $slot = config('assets.slots.'.$slotKey);
+
+        if (is_array($slot) && ! empty($slot['alt'])) {
+            return (string) $slot['alt'];
+        }
+
+        return $fallback;
+    };
+
+    $resolveMedia = static function (?string $path, ?string $fallbackSlot = null) use ($resolveSlotUrl): ?string {
+        if (filled($path)) {
+            if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+                return $path;
+            }
+
+            return Storage::disk('public')->url($path);
+        }
+
+        return $fallbackSlot ? $resolveSlotUrl($fallbackSlot) : null;
+    };
+
+    $bookingUrl = Route::has('reservations.create')
+        ? route('reservations.create')
+        : route('services.index');
+
+    $studioReelUrl = $resolveSlotUrl('studio_reel');
+    $studioReelPoster = is_array(config('assets.slots.studio_reel'))
+        ? (config('assets.slots.studio_reel.poster') ?? $resolveSlotUrl('hero_primary'))
+        : $resolveSlotUrl('hero_primary');
+@endphp
+
+@section('content')
+    {{-- 1. Hero --}}
+    <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 md:py-20">
+        <div class="reveal">
+            <p class="inline-flex items-center gap-2 rounded-full border border-sage-deep/20 bg-sage-soft px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-sage-deep">
+                Self photo studio &bull; Tanpa fotografer
+            </p>
+
+            <h1 class="mt-5 text-4xl font-bold text-ink sm:text-title lg:text-display">
                 Atur pose sendiri. Foto sendiri. Tanpa antre balasan admin.
             </h1>
 
-            <p class="mt-4 max-w-md text-ink-soft">
-                Pilih paket, lihat jam yang masih kosong, lalu pesan sesi di studio atau minta kami membawa perlengkapan ke rumahmu.
+            <p class="mt-5 max-w-lg text-base text-ink-soft sm:text-lg">
+                Bingkai adalah layanan self photo murni &mdash; bukan jasa fotografer. Pegang remote shutter di ruang studio privat atau minta tim kami memasang peralatan lengkap langsung di rumahmu.
             </p>
 
-            <div class="mt-8 flex flex-wrap gap-3">
-                @auth
-                    <x-button :href="route('home')" variant="primary">Beranda lengkap segera hadir</x-button>
-                @else
-                    <x-button :href="route('register')" variant="primary">Buat akun</x-button>
-                    <x-button :href="route('login')" variant="secondary">Masuk</x-button>
-                @endauth
+            <div class="mt-8 flex flex-wrap items-center gap-3">
+                <x-button :href="$bookingUrl" variant="primary">Pesan sesi</x-button>
+                <x-button :href="route('services.index')" variant="secondary">Lihat layanan</x-button>
             </div>
 
-            <p class="mt-6 text-xs text-ink-soft">Halaman ini sementara. Beranda lengkap dibuat di Tahap 3.</p>
+            <div class="mt-8 flex flex-wrap gap-6 border-t-2 border-cream-deep pt-6 text-sm text-ink-soft">
+                <div>
+                    <p class="font-display text-xl font-bold text-ink">100% Privat</p>
+                    <p>Ruang tertutup, kendali tombol di tanganmu.</p>
+                </div>
+                <div>
+                    <p class="font-display text-xl font-bold text-ink">2 Mode Sesi</p>
+                    <p>Studio Session &amp; On-Demand ke rumah.</p>
+                </div>
+            </div>
         </div>
 
-        <div class="reveal grid grid-cols-2 gap-4">
-            <x-photo class="rounded-card border-2 border-ink" tone="sage" ratio="4 / 5" />
-            <x-photo class="mt-8 rounded-card border-2 border-ink" tone="blush" ratio="4 / 5" />
+        <div class="reveal grid grid-cols-2 gap-4 sm:gap-6">
+            <!-- IMAGE SLOT: hero_primary | Posisi: Hero kolase kiri | Rasio: 4:5 | Sumber: config('assets.slots.hero_primary') -->
+            <x-photo
+                :src="$resolveSlotUrl('hero_primary')"
+                :alt="$resolveSlotAlt('hero_primary', 'Pelanggan berfoto santai di ruang self photo studio menggunakan remote shutter')"
+                tone="sage"
+                ratio="4 / 5"
+                class="rounded-card border-2 border-ink shadow-pop"
+            />
+
+            <!-- IMAGE SLOT: hero_secondary | Posisi: Hero kolase kanan | Rasio: 4:5 | Sumber: config('assets.slots.hero_secondary') -->
+            <x-photo
+                :src="$resolveSlotUrl('hero_secondary')"
+                :alt="$resolveSlotAlt('hero_secondary', 'Sesi foto kelompok di depan backdrop minimalis dengan pencahayaan studio')"
+                tone="blush"
+                ratio="4 / 5"
+                class="mt-8 rounded-card border-2 border-ink"
+            />
         </div>
+    </section>
+
+    {{-- 2. Ticker keunggulan --}}
+    <section class="border-y-2 border-ink bg-sage-deep py-4 text-cream" aria-label="Keunggulan layanan Bingkai">
+        <div class="ticker-wrap">
+            <div class="ticker-track font-display text-base font-bold tracking-tight sm:text-lg">
+                @php
+                    $highlights = [
+                        'Tanpa fotografer',
+                        'Remote shutter bebas pose',
+                        'Studio & On-Demand ke rumah',
+                        'Hasil cepat & privat',
+                    ];
+                @endphp
+
+                <div class="flex shrink-0 items-center gap-8 pr-8">
+                    @foreach ($highlights as $item)
+                        <span class="inline-flex items-center gap-4 whitespace-nowrap">
+                            <span>{{ $item }}</span>
+                            <span class="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span>
+                        </span>
+                    @endforeach
+                </div>
+
+                <div class="ticker-clone flex shrink-0 items-center gap-8 pr-8" aria-hidden="true">
+                    @foreach ($highlights as $item)
+                        <span class="inline-flex items-center gap-4 whitespace-nowrap">
+                            <span>{{ $item }}</span>
+                            <span class="inline-block h-2 w-2 rounded-full bg-accent"></span>
+                        </span>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- 3. Kartu dua layanan --}}
+    <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20" aria-labelledby="heading-layanan">
+        <div class="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Pilihan Layanan</p>
+                <h2 id="heading-layanan" class="mt-2 text-heading font-bold text-ink sm:text-title">
+                    Datang ke studio atau kami antar peralatannya
+                </h2>
+            </div>
+
+            <x-button :href="route('services.index')" variant="secondary" size="sm">Semua layanan</x-button>
+        </div>
+
+        @if ($services->isEmpty())
+            <x-card class="mt-8 text-center">
+                <p class="font-display text-sub font-bold text-ink">Layanan belum tersedia saat ini</p>
+                <p class="mt-2 text-sm text-ink-soft">Silakan periksa kembali beberapa saat lagi untuk melihat daftar layanan aktif kami.</p>
+            </x-card>
+        @else
+            <div class="mt-10 grid gap-6 md:grid-cols-2">
+                @foreach ($services as $service)
+                    @php
+                        $isOnDemand = $service->type === ServiceType::OnDemand;
+                        $fallbackSlot = $isOnDemand ? 'service_on_demand' : 'service_studio';
+                        $serviceImage = $resolveMedia($service->thumbnail, $fallbackSlot);
+                    @endphp
+
+                    <x-card class="reveal flex h-full flex-col overflow-hidden p-0">
+                        @if ($isOnDemand)
+                            <!-- IMAGE SLOT: service_on_demand | Posisi: Kartu layanan On-Demand | Rasio: 16:9 | Sumber: config('assets.slots.service_on_demand') -->
+                        @else
+                            <!-- IMAGE SLOT: service_studio | Posisi: Kartu layanan Studio | Rasio: 16:9 | Sumber: config('assets.slots.service_studio') -->
+                        @endif
+                        <x-photo
+                            :src="$serviceImage"
+                            :alt="$service->name"
+                            :tone="$isOnDemand ? 'blush' : 'sage'"
+                            ratio="16 / 9"
+                            class="border-b-2 border-cream-deep"
+                        />
+
+                        <div class="flex flex-1 flex-col p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="badge {{ $isOnDemand ? 'badge-info' : 'badge-success' }}">
+                                    {{ $service->type->label() }}
+                                </span>
+                                <span class="badge badge-neutral">
+                                    {{ $service->packages_count ?? 0 }} paket aktif
+                                </span>
+                            </div>
+
+                            <h3 class="mt-4 text-sub font-bold text-ink">{{ $service->name }}</h3>
+
+                            @if ($service->description)
+                                <p class="mt-2 text-sm text-ink-soft">{{ $service->description }}</p>
+                            @endif
+
+                            @if ($isOnDemand && ! empty($transportZones))
+                                <div class="mt-5 rounded-xl border border-cream-deep bg-cream p-4">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Tarif Zona Transport On-Demand</p>
+                                    <ul class="mt-2.5 space-y-2 text-xs text-ink">
+                                        @foreach ($transportZones as $zone)
+                                            <li class="flex items-center justify-between gap-3 border-b border-cream-deep/80 pb-1.5 last:border-b-0 last:pb-0">
+                                                <div>
+                                                    <span class="font-semibold">{{ $zone['label'] }}</span>
+                                                    <span class="text-ink-soft"> &mdash; {{ $zone['description'] }}</span>
+                                                </div>
+                                                <span class="shrink-0 font-bold text-ink">
+                                                    Rp {{ number_format($zone['fee'], 0, ',', '.') }}
+                                                </span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+
+                            <div class="mt-auto pt-6">
+                                <x-button
+                                    :href="route('services.index', ['type' => $service->type->value])"
+                                    variant="dark"
+                                    size="sm"
+                                >
+                                    Lihat paket {{ $service->type->label() }}
+                                </x-button>
+                            </div>
+                        </div>
+                    </x-card>
+                @endforeach
+            </div>
+        @endif
+    </section>
+
+    {{-- 4. Cara pesan 4 langkah --}}
+    <section class="border-y-2 border-cream-deep bg-paper py-16 md:py-20" aria-labelledby="heading-langkah">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+            <div class="reveal max-w-2xl">
+                <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Alur Reservasi</p>
+                <h2 id="heading-langkah" class="mt-2 text-heading font-bold text-ink sm:text-title">
+                    Pesan sesi dalam 4 langkah singkat
+                </h2>
+                <p class="mt-2 text-sm text-ink-soft sm:text-base">
+                    Jadwal tampil real-time sehingga kamu langsung tahu jam mana yang masih tersedia.
+                </p>
+            </div>
+
+            @php
+                $steps = [
+                    [
+                        'num' => '01',
+                        'title' => 'Pilih layanan & paket',
+                        'desc' => 'Tentukan sesi di studio atau layanan On-Demand ke rumah, lalu pilih paket yang pas dengan jumlah orang.',
+                    ],
+                    [
+                        'num' => '02',
+                        'title' => 'Pilih tanggal & slot kosong',
+                        'desc' => 'Lihat ketersediaan jam sesi secara langsung tanpa harus menunggu balasan chat admin.',
+                    ],
+                    [
+                        'num' => '03',
+                        'title' => 'Lengkapi detail & bukti bayar',
+                        'desc' => 'Isi catatan sesi (atau alamat & zona untuk On-Demand), pilih metode bayar, dan unggah bukti pembayaran.',
+                    ],
+                    [
+                        'num' => '04',
+                        'title' => 'Datang atau tunggu tim pasang alat',
+                        'desc' => 'Masuk ke ruang studio sesuai jadwal atau sambut tim kami yang memasang kamera, lampu, dan remote shutter di rumahmu.',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ($steps as $step)
+                    <div class="reveal card flex flex-col bg-cream">
+                        <span class="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-sage-soft font-display text-sm font-bold text-ink">
+                            {{ $step['num'] }}
+                        </span>
+                        <h3 class="mt-4 text-lg font-bold text-ink">{{ $step['title'] }}</h3>
+                        <p class="mt-2 text-sm text-ink-soft">{{ $step['desc'] }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    {{-- 5. Paket populer --}}
+    <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20" aria-labelledby="heading-paket">
+        <div class="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Paket Favorit</p>
+                <h2 id="heading-paket" class="mt-2 text-heading font-bold text-ink sm:text-title">
+                    Paket populer pilihan pelanggan
+                </h2>
+            </div>
+
+            <x-button :href="route('services.index')" variant="secondary" size="sm">Jelajahi semua paket</x-button>
+        </div>
+
+        @if ($featuredPackages->isEmpty())
+            <x-card class="mt-8 text-center">
+                <p class="font-display text-sub font-bold text-ink">Belum ada paket populer yang ditampilkan</p>
+                <p class="mt-2 text-sm text-ink-soft">Lihat seluruh katalog layanan kami untuk memilih paket sesi yang tersedia.</p>
+                <div class="mt-5">
+                    <x-button :href="route('services.index')" variant="primary" size="sm">Lihat layanan</x-button>
+                </div>
+            </x-card>
+        @else
+            <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                @foreach ($featuredPackages as $package)
+                    @php
+                        $packageImage = $resolveMedia($package->cover_image, 'package_fallback');
+                        $packageBookUrl = Route::has('reservations.create')
+                            ? route('reservations.create', ['package' => $package->id])
+                            : route('services.index', array_filter(['type' => $package->service?->type?->value]));
+                    @endphp
+
+                    <x-card :featured="$loop->first" class="reveal flex h-full flex-col overflow-hidden p-0">
+                        <!-- IMAGE SLOT: package_fallback | Posisi: Kartu paket populer | Rasio: 4:3 | Sumber: config('assets.slots.package_fallback') -->
+                        <x-photo
+                            :src="$packageImage"
+                            :alt="$package->name"
+                            :tone="$loop->even ? 'blush' : 'sage'"
+                            ratio="4 / 3"
+                            class="border-b-2 border-cream-deep"
+                        />
+
+                        <div class="flex flex-1 flex-col p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="badge badge-neutral">
+                                    {{ $package->service?->name ?? 'Self Photo' }}
+                                </span>
+
+                                @if ($loop->first || $package->is_featured)
+                                    <span class="badge badge-danger">Populer</span>
+                                @endif
+                            </div>
+
+                            <h3 class="mt-4 text-sub font-bold text-ink">{{ $package->name }}</h3>
+
+                            <p class="mt-2 font-display text-2xl font-bold text-accent-deep">
+                                Rp {{ number_format($package->price, 0, ',', '.') }}
+                            </p>
+
+                            <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold text-ink-soft">
+                                <span class="rounded-full bg-cream-deep px-3 py-1 text-ink">
+                                    {{ $package->duration_minutes }} menit
+                                </span>
+                                <span class="rounded-full bg-cream-deep px-3 py-1 text-ink">
+                                    Maks. {{ $package->max_people }} orang
+                                </span>
+                            </div>
+
+                            @if ($package->facilities->isNotEmpty())
+                                <div class="mt-4 border-t border-cream-deep pt-4">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Fasilitas termasuk</p>
+                                    <ul class="mt-2 space-y-1 text-sm text-ink-soft">
+                                        @foreach ($package->facilities as $facility)
+                                            <li class="flex items-start gap-2">
+                                                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sage-deep" aria-hidden="true"></span>
+                                                <span>{{ $facility->name }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+
+                            <div class="mt-auto pt-6">
+                                <x-button :href="$packageBookUrl" variant="primary" size="sm" class="w-full">
+                                    Pesan paket
+                                </x-button>
+                            </div>
+                        </div>
+                    </x-card>
+                @endforeach
+            </div>
+        @endif
+    </section>
+
+    {{-- 6. Galeri terbaru --}}
+    <section class="border-t-2 border-cream-deep bg-paper py-16 md:py-20" aria-labelledby="heading-galeri">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+            <div class="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Portofolio Hasil Sesi</p>
+                    <h2 id="heading-galeri" class="mt-2 text-heading font-bold text-ink sm:text-title">
+                        Galeri terbaru dari studio &amp; rumah
+                    </h2>
+                </div>
+
+                <x-button :href="route('gallery.index')" variant="secondary" size="sm">Lihat semua galeri</x-button>
+            </div>
+
+            <!-- VIDEO SLOT: studio_reel | Posisi: Cuplikan suasana self photo studio | Rasio: 16:9 | Sumber: config('assets.slots.studio_reel') -->
+            @if ($studioReelUrl)
+                <div class="reveal mt-8 overflow-hidden rounded-card border-2 border-ink bg-ink text-cream">
+                    <div class="grid items-center md:grid-cols-5">
+                        <div class="md:col-span-3">
+                            <video
+                                class="aspect-video w-full object-cover"
+                                src="{{ $studioReelUrl }}"
+                                @if ($studioReelPoster) poster="{{ $studioReelPoster }}" @endif
+                                preload="metadata"
+                                playsinline
+                                muted
+                                loop
+                                controls
+                            ></video>
+                        </div>
+                        <div class="p-6 md:col-span-2">
+                            <p class="text-xs font-bold uppercase tracking-widest text-sage-soft">Suasana Sesi</p>
+                            <h3 class="mt-2 text-sub font-bold text-cream">Intip cara kerja self photo di Bingkai</h3>
+                            <p class="mt-2 text-sm text-cream/80">
+                                Pencahayaan sudah kami atur agar kamu tinggal menekan remote shutter dan menikmati momen bersama orang terdekat.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            @if ($galleries->isEmpty())
+                <x-card class="mt-8 bg-cream text-center">
+                    <p class="font-display text-sub font-bold text-ink">Belum ada album galeri yang dipublikasikan</p>
+                    <p class="mt-2 text-sm text-ink-soft">Album inspirasi pose dan hasil sesi akan segera ditambahkan di sini.</p>
+                </x-card>
+            @else
+                <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($galleries as $gallery)
+                        @php
+                            $galleryCover = $resolveMedia($gallery->cover_image, 'gallery_fallback');
+                            $photoCount = $gallery->images_count ?? ($gallery->relationLoaded('images') ? $gallery->images->count() : 0);
+                        @endphp
+
+                        <a
+                            href="{{ route('gallery.index', $gallery->service_id ? ['service' => $gallery->service_id] : []) }}"
+                            class="reveal card group flex h-full flex-col overflow-hidden bg-cream p-0 transition hover:border-ink"
+                        >
+                            <!-- IMAGE SLOT: gallery_fallback | Posisi: Cover album galeri beranda | Rasio: 4:3 | Sumber: config('assets.slots.gallery_fallback') -->
+                            <x-photo
+                                :src="$galleryCover"
+                                :alt="$gallery->title"
+                                :tone="$loop->even ? 'sand' : 'sage'"
+                                ratio="4 / 3"
+                                class="border-b-2 border-cream-deep transition duration-300 group-hover:scale-[1.02]"
+                            />
+
+                            <div class="flex flex-1 flex-col p-5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="badge badge-neutral">
+                                        {{ $gallery->service?->name ?? 'Studio' }}
+                                    </span>
+                                    <span class="text-xs font-semibold text-ink-soft">
+                                        {{ $photoCount }} foto
+                                    </span>
+                                </div>
+
+                                <h3 class="mt-3 text-lg font-bold text-ink group-hover:text-sage-deep">
+                                    {{ $gallery->title }}
+                                </h3>
+
+                                @if ($gallery->description)
+                                    <p class="mt-1.5 line-clamp-2 text-sm text-ink-soft">{{ $gallery->description }}</p>
+                                @endif
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </section>
+
+    {{-- 7. Testimoni terpublikasi --}}
+    <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20" aria-labelledby="heading-testimoni">
+        <div class="reveal max-w-2xl">
+            <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Cerita Pelanggan</p>
+            <h2 id="heading-testimoni" class="mt-2 text-heading font-bold text-ink sm:text-title">
+                Pengalaman mereka berfoto di Bingkai
+            </h2>
+        </div>
+
+        @if ($testimonials->isEmpty())
+            <x-card class="mt-8 text-center">
+                <p class="font-display text-sub font-bold text-ink">Belum ada testimoni yang ditampilkan</p>
+                <p class="mt-2 text-sm text-ink-soft">Ulasan dari pelanggan setelah menyelesaikan sesi akan muncul di bagian ini.</p>
+            </x-card>
+        @else
+            <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                @foreach ($testimonials as $testimonial)
+                    @php
+                        $rating = max(1, min(5, (int) $testimonial->rating));
+                    @endphp
+
+                    <x-card class="reveal flex h-full flex-col">
+                        <div class="flex items-center gap-1 text-accent" role="img" aria-label="Rating {{ $rating }} dari 5">
+                            @for ($i = 1; $i <= 5; $i++)
+                                <svg
+                                    class="h-4 w-4 {{ $i <= $rating ? 'fill-current' : 'fill-cream-deep text-cream-deep' }}"
+                                    viewBox="0 0 20 20"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 00-.364 1.118l1.287 3.958c.3.921-.755 1.688-1.54 1.118l-3.367-2.447a1 1 0 00-1.175 0l-3.367 2.447c-.784.57-1.838-.197-1.539-1.118l1.286-3.958a1 1 0 00-.364-1.118L2.07 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.28-3.958z" />
+                                </svg>
+                            @endfor
+                        </div>
+
+                        <blockquote class="mt-4 flex-1 text-sm text-ink">
+                            &ldquo;{{ $testimonial->comment }}&rdquo;
+                        </blockquote>
+
+                        <div class="mt-5 border-t border-cream-deep pt-4">
+                            <p class="font-display text-sm font-bold text-ink">
+                                {{ $testimonial->user?->name ?? 'Pelanggan Bingkai' }}
+                            </p>
+                            @if ($testimonial->reservation?->package)
+                                <p class="text-xs text-ink-soft">
+                                    {{ $testimonial->reservation->package->name }}
+                                    @if ($testimonial->reservation->package->service)
+                                        &bull; {{ $testimonial->reservation->package->service->name }}
+                                    @endif
+                                </p>
+                            @endif
+                        </div>
+                    </x-card>
+                @endforeach
+            </div>
+        @endif
     </section>
 @endsection
