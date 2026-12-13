@@ -237,3 +237,42 @@
         transition: none;
     }
 }
+
+/* Pita ticker keunggulan */
+.ticker-wrap {
+    overflow: hidden;
+    width: 100%;
+    user-select: none;
+}
+
+.ticker-track {
+    display: flex;
+    width: max-content;
+    animation: ticker-scroll 28s linear infinite;
+}
+
+.ticker-wrap:hover .ticker-track {
+    animation-play-state: paused;
+}
+
+@keyframes ticker-scroll {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ticker-track {
+        animation: none;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .ticker-clone {
+        display: none;
+    }
+}
