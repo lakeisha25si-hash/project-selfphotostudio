@@ -1,112 +1,239 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
-@source '../views/**/*.blade.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
 
-@theme {
-    --font-display: 'Bricolage Grotesque', sans-serif;
-    --font-sans: 'Figtree', sans-serif;
+/*
+ * Design system Self Photo Studio.
+ * Skala jarak: p-2 (8), p-4 (16), p-6 (24), p-12 (48), p-20 (80).
+ */
+@theme static {
+    --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
 
-    --color-paper: #f4f3ed;
-    --color-surface: #fffefa;
-    --color-ink: #252b27;
-    --color-muted: #777d75;
-    --color-olive: #68765e;
-    --color-olive-dark: #465541;
-    --color-olive-light: #e4e9dc;
-    --color-accent: #d65b46;
-    --color-line: #dedfd5;
+    /* Identitas */
+    --color-sage: #6f8579;
+    --color-sage-deep: #3e5247;
+    --color-sage-soft: #dde5de;
+    --color-accent: #c92f16;
+    --color-accent-deep: #a82410;
+    --color-accent-soft: #f9e4df;
+
+    /* Netral */
+    --color-cream: #f6f3ec;
+    --color-cream-deep: #ebe6d8;
+    --color-paper: #fcfbf7;
+    --color-ink: #1f2a25;
+    --color-ink-soft: #55625b;
+
+    /* Status */
+    --color-warn-soft: #fbefc9;
+    --color-warn-ink: #6b4a00;
+    --color-info-soft: #dbe7f3;
+    --color-info-ink: #1f4a73;
+    --color-ok-soft: #dcefe0;
+    --color-ok-ink: #1f5a32;
+
+    --radius-card: 1.25rem;
+    --shadow-pop: 4px 4px 0 0 var(--color-accent);
+
+    /* Skala heading: 64 / 44 / 32 / 22 */
+    --text-display: 4rem;
+    --text-display--line-height: 1.02;
+    --text-title: 2.75rem;
+    --text-title--line-height: 1.08;
+    --text-heading: 2rem;
+    --text-heading--line-height: 1.12;
+    --text-sub: 1.375rem;
+    --text-sub--line-height: 1.25;
 }
 
 @layer base {
-    * {
-        box-sizing: border-box;
+    html {
+        scroll-behavior: smooth;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
     }
 
     body {
-        background: var(--color-paper);
-        color: var(--color-ink);
-        font-family: var(--font-sans);
-        margin: 0;
+        @apply bg-cream font-sans text-base text-ink antialiased;
+        line-height: 1.6;
     }
 
-    h1, h2, h3, h4 {
-        font-family: var(--font-display);
-        letter-spacing: -0.04em;
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply font-display;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        text-wrap: balance;
     }
 
-    button, a {
-        -webkit-tap-highlight-color: transparent;
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-sage-deep;
     }
 }
 
 @layer components {
-    .site-container {
-        width: min(1180px, calc(100% - 40px));
-        margin-inline: auto;
+    /* Tombol pill */
+    .btn {
+        @apply inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-full border-2 px-6 py-2.5 text-sm font-semibold leading-none transition duration-150 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .btn-primary {
-        display: inline-flex;
-        justify-content: center;
-        align-items: center;
-        gap: 8px;
-        border-radius: 999px;
-        padding: 13px 23px;
-        background: var(--color-olive-dark);
-        color: white;
-        font-weight: 600;
-        transition: .2s ease;
+        @apply border-accent bg-accent text-white hover:border-accent-deep hover:bg-accent-deep;
     }
 
-    .btn-primary:hover {
-        background: var(--color-ink);
-        transform: translateY(-2px);
+    .btn-secondary {
+        @apply border-ink bg-transparent text-ink hover:bg-ink hover:text-cream;
     }
 
-    .btn-outline {
-        display: inline-flex;
-        justify-content: center;
-        align-items: center;
-        border: 1px solid var(--color-line);
-        border-radius: 999px;
-        padding: 12px 22px;
-        font-weight: 600;
-        transition: .2s ease;
+    .btn-dark {
+        @apply border-sage-deep bg-sage-deep text-white hover:border-ink hover:bg-ink;
     }
 
-    .btn-outline:hover {
-        border-color: var(--color-olive);
-        background: var(--color-olive-light);
+    .btn-ghost {
+        @apply border-transparent bg-transparent text-ink hover:bg-sage-soft;
     }
 
-    .form-field {
-        width: 100%;
-        border: 1px solid var(--color-line);
-        border-radius: 13px;
-        background: white;
-        padding: 13px 15px;
-        outline: none;
-        transition: .2s ease;
+    .btn-danger {
+        @apply border-accent bg-transparent text-accent hover:bg-accent hover:text-white;
     }
 
-    .form-field:focus {
-        border-color: var(--color-olive);
-        box-shadow: 0 0 0 3px rgb(104 118 94 / 12%);
+    .btn-sm {
+        @apply px-4 py-2 text-xs;
     }
 
-    .eyebrow {
-        color: var(--color-olive);
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: .15em;
-        text-transform: uppercase;
+    /* Kartu krem */
+    .card {
+        @apply rounded-card border-2 border-cream-deep bg-paper p-6;
     }
 
-    .editorial-card {
-        border: 1px solid var(--color-line);
-        border-radius: 22px;
-        background: var(--color-surface);
+    .card-featured {
+        @apply border-accent shadow-pop;
+    }
+
+    /* Lencana */
+    .badge {
+        @apply inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold leading-none;
+    }
+
+    .badge-neutral {
+        @apply border-cream-deep bg-cream-deep text-ink;
+    }
+
+    .badge-warning {
+        @apply border-warn-ink/20 bg-warn-soft text-warn-ink;
+    }
+
+    .badge-info {
+        @apply border-info-ink/20 bg-info-soft text-info-ink;
+    }
+
+    .badge-success {
+        @apply border-ok-ink/20 bg-ok-soft text-ok-ink;
+    }
+
+    .badge-danger {
+        @apply border-accent-deep/20 bg-accent-soft text-accent-deep;
+    }
+
+    /* Notifikasi */
+    .alert {
+        @apply flex items-start gap-3 rounded-xl border-2 px-4 py-3 text-sm;
+    }
+
+    .alert-success {
+        @apply border-ok-ink/30 bg-ok-soft text-ok-ink;
+    }
+
+    .alert-error {
+        @apply border-accent/40 bg-accent-soft text-accent-deep;
+    }
+
+    .alert-info {
+        @apply border-info-ink/30 bg-info-soft text-info-ink;
+    }
+
+    /* Form */
+    .field {
+        @apply flex flex-col gap-1.5;
+    }
+
+    .field-label {
+        @apply text-sm font-semibold text-ink;
+    }
+
+    .field-input {
+        @apply w-full rounded-xl border-2 border-cream-deep bg-white px-4 py-2.5 text-base text-ink transition placeholder:text-ink-soft/70 focus:border-sage-deep focus:outline-none focus:ring-4 focus:ring-sage-soft;
+    }
+
+    .field-input-error {
+        @apply border-accent focus:border-accent focus:ring-accent-soft;
+    }
+
+    .field-hint {
+        @apply text-xs text-ink-soft;
+    }
+
+    .field-error {
+        @apply text-xs font-semibold text-accent-deep;
+    }
+
+    /* Navigasi atas (guest dan pelanggan) */
+    .nav-link {
+        @apply block w-full rounded-full px-4 py-2 text-left text-sm font-semibold text-ink transition hover:bg-sage-soft md:w-auto;
+    }
+
+    .nav-link-active {
+        @apply bg-sage-deep text-white hover:bg-sage-deep;
+    }
+
+    .nav-link-disabled {
+        @apply cursor-not-allowed text-ink-soft opacity-60 hover:bg-transparent;
+    }
+
+    /* Sidebar admin */
+    .side-link {
+        @apply block rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-sage-soft;
+    }
+
+    .side-link-active {
+        @apply bg-sage-deep text-white hover:bg-sage-deep;
+    }
+
+    .side-link-disabled {
+        @apply cursor-not-allowed text-ink-soft opacity-60 hover:bg-transparent;
+    }
+}
+
+/* Animasi muncul saat scroll. Hanya aktif jika JavaScript berjalan. */
+.js .reveal {
+    opacity: 0;
+    transform: translateY(1rem);
+    transition:
+        opacity 0.6s ease,
+        transform 0.6s ease;
+}
+
+.js .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .js .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
     }
 }

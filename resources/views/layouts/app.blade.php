@@ -1,69 +1,65 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Self Photo Studio')</title>
+
+    <title>@yield('title', 'Self Photo Studio') | {{ config('app.name') }}</title>
+
+    <script>document.documentElement.classList.add('js');</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="flex min-h-screen flex-col">
+    <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-cream">Lewati ke konten</a>
 
-    <header class="sticky top-0 z-50 border-b border-line bg-paper/95 backdrop-blur">
-        <nav class="site-container flex min-h-[76px] items-center justify-between">
-            <a href="{{ route('home') }}" class="font-display text-2xl font-bold tracking-tight">
-                self<span class="text-olive">.</span>studio
-            </a>
+    <header class="sticky top-0 z-40 border-b-2 border-ink bg-cream/95 backdrop-blur">
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <x-logo />
 
-            <button type="button" data-menu-toggle class="rounded-full border border-line px-4 py-2 text-sm md:hidden">
-                Menu
-            </button>
+            <nav class="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
+                @include('layouts.partials.public-nav')
+            </nav>
 
-            <div data-menu class="hidden absolute left-0 right-0 top-[76px] border-b border-line bg-paper p-5 md:static md:flex md:items-center md:gap-8 md:border-0 md:bg-transparent md:p-0">
-                <a href="{{ route('home') }}" class="block py-2 text-sm font-medium hover:text-olive">Beranda</a>
-                <a href="{{ route('home') }}#layanan" class="block py-2 text-sm font-medium hover:text-olive">Layanan</a>
-                <a href="{{ route('home') }}#tentang" class="block py-2 text-sm font-medium hover:text-olive">Tentang Kami</a>
+            <button
+                type="button"
+                class="btn btn-secondary btn-sm md:hidden"
+                data-toggle-target="#nav-panel"
+                aria-expanded="false"
+                aria-controls="nav-panel"
+            >Menu</button>
+        </div>
 
-                @auth
-                    @if(auth()->user()->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="block py-2 text-sm font-semibold text-olive">Dashboard Admin</a>
-                    @endif
-
-                    <span class="block py-2 text-sm">Hai, {{ auth()->user()->name }}</span>
-
-                    <form action="{{ route('logout') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="btn-primary mt-2 md:mt-0">Keluar</button>
-                    </form>
-                @else
-                    <div class="flex flex-col gap-3 pt-3 md:flex-row md:pt-0">
-                        <a href="{{ route('login') }}" class="btn-outline">Masuk</a>
-                        <a href="{{ route('register') }}" class="btn-primary">Daftar Sekarang ↗</a>
-                    </div>
-                @endauth
-            </div>
-        </nav>
+        <div id="nav-panel" class="hidden border-t-2 border-cream-deep md:hidden">
+            <nav class="flex flex-col gap-1 px-4 py-4" aria-label="Navigasi seluler">
+                @include('layouts.partials.public-nav')
+            </nav>
+        </div>
     </header>
 
-    @if(session('success'))
-        <div class="site-container mt-5 rounded-xl border border-olive/20 bg-olive-light px-5 py-3 text-sm text-olive-dark">
-            {{ session('success') }}
-        </div>
-    @endif
+    <main id="konten" class="flex-1">
+        <x-flash class="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6" />
 
-    <main class="flex-1">
         @yield('content')
     </main>
 
-    <footer class="mt-20 border-t border-line bg-surface">
-        <div class="site-container flex flex-col justify-between gap-5 py-10 md:flex-row md:items-center">
+    <footer class="mt-16 border-t-2 border-ink bg-sage-deep text-cream">
+        <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2">
             <div>
-                <p class="font-display text-xl font-bold">self<span class="text-olive">.</span>studio</p>
-                <p class="mt-1 text-sm text-muted">Your moment. Your camera. Your story.</p>
+                <p class="font-display text-2xl font-bold">{{ config('app.name') }}</p>
+                <p class="mt-2 max-w-sm text-sm text-cream/80">Atur pose sendiri. Foto sendiri. Pesan sesi di studio atau minta kami membawa perlengkapan ke rumahmu.</p>
             </div>
-            <p class="text-sm text-muted">© {{ date('Y') }} Self Photo Studio. All rights reserved.</p>
+
+            <div class="text-sm text-cream/80 md:text-right">
+                <p class="font-semibold text-cream">Layanan</p>
+                <p class="mt-2">Sesi di Studio</p>
+                <p>On-Demand ke Rumah</p>
+            </div>
+        </div>
+
+        <div class="border-t border-cream/20 py-4 text-center text-xs text-cream/70">
+            &copy; {{ date('Y') }} {{ config('app.name') }}. Layanan self photo, bukan jasa fotografer.
         </div>
     </footer>
-
 </body>
 </html>

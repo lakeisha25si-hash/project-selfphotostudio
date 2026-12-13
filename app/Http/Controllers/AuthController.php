@@ -2,83 +2,57 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class AuthController extends Controller
 {
     public function showLogin(): View
     {
-        return view('auth.login');
-    }
-
-    public function login(Request $request): RedirectResponse
-    {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ], [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'password.required' => 'Password wajib diisi.',
-        ]);
-
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            return back()
-                ->withErrors(['email' => 'Email atau password tidak sesuai.'])
-                ->onlyInput('email');
-        }
-
-        $request->session()->regenerate();
-
-        if ($request->user()->isAdmin()) {
-            return redirect()->intended(route('admin.dashboard'));
-        }
-
-        return redirect()->intended(route('home'));
+        return view('auth.access', ['active' => 'login']);
     }
 
     public function showRegister(): View
     {
-        return view('auth.register');
+        return view('auth.access', ['active' => 'register']);
     }
 
-    public function register(Request $request): RedirectResponse
+    public function login(LoginRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'password' => ['required', 'confirmed', Password::min(8)],
-        ], [
-            'name.required' => 'Nama wajib diisi.',
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.unique' => 'Email sudah terdaftar.',
-            'password.required' => 'Password wajib diisi.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-            'password.min' => 'Password minimal 8 karakter.',
-        ]);
+        $credentials = $request->only('email', 'password');
 
-        $user = new User([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'password' => $validated['password'],
-        ]);
-        $user->role = UserRole::Customer;
-        $user->save();
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Email atau kata sandi tidak sesuai.'], 'login');
+        }
+
+        $request->session()->regenerate();
+
+        /** @var User $user */
+        $user = $request->user();
+
+        return redirect()
+            ->intended($this->homeFor($user))
+            ->with('success', 'Selamat datang kembali, '.$user->name.'.');
+    }
+
+    public function register(RegisterRequest $request): RedirectResponse
+    {
+        // Kolom role tidak fillable, jadi akun baru selalu menjadi pelanggan (default database).
+        $user = User::create($request->validated());
 
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('home')
-            ->with('success', 'Akun berhasil dibuat. Selamat datang!');
+        return redirect()
+            ->route('home')
+            ->with('success', 'Akun berhasil dibuat. Selamat datang di '.config('app.name').'!');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -88,7 +62,13 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')
-            ->with('success', 'Kamu berhasil keluar.');
+        return redirect()
+            ->route('home')
+            ->with('success', 'Kamu sudah keluar.');
+    }
+
+    private function homeFor(User $user): string
+    {
+        return $user->isAdmin() ? route('admin.dashboard') : route('home');
     }
 }
