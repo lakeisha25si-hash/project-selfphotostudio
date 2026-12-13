@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,22 @@ Route::middleware('guest')->group(function () {
 Route::post('/keluar', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+/*
+|--------------------------------------------------------------------------
+| Pelanggan (Reservasi)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth')->group(function () {
+    Route::get('/reservasi', [ReservationController::class, 'index'])->name('reservations.index');
+    Route::get('/reservasi/buat', [ReservationController::class, 'create'])->name('reservations.create');
+    Route::get('/reservasi/slot', [ReservationController::class, 'availableSlots'])->name('reservations.slots');
+    Route::post('/reservasi', [ReservationController::class, 'store'])->name('reservations.store');
+    Route::post('/reservasi/{reservation}/bukti', [ReservationController::class, 'storePaymentProof'])->name('reservations.payment-proof.store');
+    Route::get('/reservasi/{reservation}/bukti/{payment}', [ReservationController::class, 'showPaymentProof'])->name('reservations.payment-proof.show');
+    Route::post('/reservasi/{reservation}/ulasan', [ReservationController::class, 'storeTestimonial'])->name('reservations.testimonial.store');
+});
 
 /*
 |--------------------------------------------------------------------------
