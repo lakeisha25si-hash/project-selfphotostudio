@@ -116,10 +116,292 @@ function initLoadingForms() {
     });
 }
 
+function formatRupiah(amount) {
+    const value = Number.isFinite(Number(amount)) ? Number(amount) : 0;
+
+    return `Rp ${new Intl.NumberFormat('id-ID').format(value)}`;
+}
+
+function initReservationForm() {
+    const form = document.getElementById('reservation-form');
+
+    if (!form) {
+        return;
+    }
+
+    const slotsUrl = form.dataset.slotsUrl;
+    const dateInput = document.getElementById('reservation-date');
+    const slotsContainer = document.getElementById('slots-container');
+    const slotsLoading = document.getElementById('slots-loading');
+    const slotsEmpty = document.getElementById('slots-empty');
+
+    const ondemandSection = document.getElementById('ondemand-section');
+    const addressInput = document.getElementById('ondemand-address');
+    const districtInputs = Array.from(form.querySelectorAll('[name="district"]'));
+
+    const proofInput = document.getElementById('proof-file');
+    const proofHint = document.getElementById('proof-hint');
+
+    const summaryService = document.getElementById('summary-service');
+    const summaryPackage = document.getElementById('summary-package');
+    const summaryPackagePrice = document.getElementById('summary-package-price');
+    const summaryTransportFee = document.getElementById('summary-transport-fee');
+    const summaryTotal = document.getElementById('summary-total');
+
+    let activeFetchController = null;
+
+    function getSelectedPackage() {
+        return form.querySelector('input[name="package_id"]:checked');
+    }
+
+    function getTransportFee(isOnDemand) {
+        if (!isOnDemand) {
+            return 0;
+        }
+
+        const checkedDistrict = form.querySelector('input[name="district"]:checked');
+
+        if (checkedDistrict) {
+            return Number(checkedDistrict.dataset.fee || 0);
+        }
+
+        const districtSelect = form.querySelector('select[name="district"]');
+
+        if (districtSelect && districtSelect.selectedOptions.length > 0) {
+            return Number(districtSelect.selectedOptions[0].dataset.fee || 0);
+        }
+
+        return 0;
+    }
+
+    function syncOndemandVisibility() {
+        const selectedPackage = getSelectedPackage();
+        const isOnDemand = selectedPackage?.dataset.serviceType === 'on_demand';
+
+        if (ondemandSection) {
+            ondemandSection.classList.toggle('hidden', !isOnDemand);
+        }
+
+        if (addressInput) {
+            addressInput.required = isOnDemand;
+        }
+
+        districtInputs.forEach((input) => {
+            input.required = isOnDemand;
+        });
+
+        return isOnDemand;
+    }
+
+    function syncPaymentRequirement() {
+        const selectedPayment = form.querySelector('input[name="payment_method"]:checked');
+        const isCash = selectedPayment?.value === 'tunai';
+
+        if (proofInput) {
+            proofInput.required = !isCash;
+        }
+
+        if (proofHint) {
+            proofHint.textContent = isCash
+                ? 'Opsional untuk metode Tunai. Anda dapat membayar di lokasi atau tetap mengunggah bukti jika ada (JPG/PNG, maksimal 2 MB).'
+                : 'Wajib unggah bukti pembayaran untuk Transfer Bank & QRIS (format JPG/PNG, maksimal 2 MB).';
+        }
+    }
+
+    function updateSummary() {
+        const selectedPackage = getSelectedPackage();
+        const isOnDemand = syncOndemandVisibility();
+
+        const serviceName = selectedPackage?.dataset.serviceName || 'Belum dipilih';
+        const packageName = selectedPackage?.dataset.name || 'Belum dipilih';
+        const packagePrice = Number(selectedPackage?.dataset.price || 0);
+        const transportFee = getTransportFee(isOnDemand);
+        const total = packagePrice + transportFee;
+
+        if (summaryService) {
+            summaryService.textContent = serviceName;
+        }
+
+        if (summaryPackage) {
+            summaryPackage.textContent = packageName;
+        }
+
+        if (summaryPackagePrice) {
+            summaryPackagePrice.textContent = formatRupiah(packagePrice);
+        }
+
+        if (summaryTransportFee) {
+            summaryTransportFee.textContent = formatRupiah(transportFee);
+        }
+
+        if (summaryTotal) {
+            summaryTotal.textContent = formatRupiah(total);
+        }
+    }
+
+    function showSlotsEmpty(message) {
+        if (!slotsEmpty) {
+            return;
+        }
+
+        slotsEmpty.textContent = message;
+        slotsEmpty.classList.remove('hidden');
+    }
+
+    function hideSlotsEmpty() {
+        if (!slotsEmpty) {
+            return;
+        }
+
+        slotsEmpty.classList.add('hidden');
+    }
+
+    function createSlotOption(slot) {
+        const label = document.createElement('label');
+        label.setAttribute('for', `schedule-${slot.id}`);
+        label.className =
+            'flex cursor-pointer items-center gap-2.5 rounded-xl border-2 border-cream-deep bg-white px-4 py-3 text-sm font-semibold text-ink transition hover:border-sage-deep has-[:checked]:border-accent has-[:checked]:bg-accent-soft/20';
+
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.id = `schedule-${slot.id}`;
+        input.name = 'schedule_id';
+        input.value = String(slot.id);
+        input.className = 'size-4 shrink-0 accent-accent';
+        input.required = true;
+
+        const text = document.createElement('span');
+        text.textContent =
+            slot.time_range ||
+            (slot.start_time && slot.end_time
+                ? `${String(slot.start_time).slice(0, 5)} - ${String(slot.end_time).slice(0, 5)}`
+                : '');
+
+        label.append(input, text);
+
+        return label;
+    }
+
+    const initialPackage = getSelectedPackage();
+    let lastLoadedKey = initialPackage && dateInput?.value
+        ? `${initialPackage.dataset.serviceId}|${dateInput.value}`
+        : '';
+
+    async function refreshSlots(force = false) {
+        if (!slotsContainer || !slotsUrl) {
+            return;
+        }
+
+        const selectedPackage = getSelectedPackage();
+        const serviceId = selectedPackage?.dataset.serviceId || '';
+        const date = dateInput?.value || '';
+
+        if (!serviceId || !date) {
+            lastLoadedKey = '';
+            slotsContainer.replaceChildren();
+            slotsLoading?.classList.add('hidden');
+            showSlotsEmpty('Pilih paket layanan dan tanggal terlebih dahulu untuk melihat jam sesi yang tersedia.');
+
+            return;
+        }
+
+        const key = `${serviceId}|${date}`;
+
+        if (!force && key === lastLoadedKey) {
+            return;
+        }
+
+        lastLoadedKey = key;
+
+        if (activeFetchController) {
+            activeFetchController.abort();
+        }
+
+        activeFetchController = new AbortController();
+
+        slotsContainer.replaceChildren();
+        hideSlotsEmpty();
+        slotsLoading?.classList.remove('hidden');
+
+        try {
+            const url = new URL(slotsUrl, window.location.origin);
+            url.searchParams.set('service_id', serviceId);
+            url.searchParams.set('date', date);
+
+            const response = await fetch(url.toString(), {
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                signal: activeFetchController.signal,
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const payload = await response.json();
+            const slots = Array.isArray(payload)
+                ? payload
+                : Array.isArray(payload?.slots)
+                    ? payload.slots
+                    : [];
+
+            slotsLoading?.classList.add('hidden');
+
+            if (slots.length === 0) {
+                showSlotsEmpty('Belum ada slot jam yang tersedia untuk layanan dan tanggal ini. Silakan pilih tanggal lain.');
+
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            slots.forEach((slot) => {
+                fragment.appendChild(createSlotOption(slot));
+            });
+
+            slotsContainer.replaceChildren(fragment);
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                return;
+            }
+
+            lastLoadedKey = '';
+            slotsLoading?.classList.add('hidden');
+            showSlotsEmpty('Gagal memuat daftar jam sesi. Silakan periksa koneksi Anda lalu pilih ulang tanggal.');
+        }
+    }
+
+    form.querySelectorAll('input[name="package_id"]').forEach((input) => {
+        input.addEventListener('change', () => {
+            updateSummary();
+            refreshSlots();
+        });
+    });
+
+    districtInputs.forEach((input) => {
+        input.addEventListener('change', updateSummary);
+    });
+
+    form.querySelectorAll('input[name="payment_method"]').forEach((input) => {
+        input.addEventListener('change', syncPaymentRequirement);
+    });
+
+    if (dateInput) {
+        dateInput.addEventListener('change', () => {
+            refreshSlots(true);
+        });
+    }
+
+    updateSummary();
+    syncPaymentRequirement();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initToggles();
     initPasswordToggle();
     initDismiss();
     initReveal();
     initLoadingForms();
+    initReservationForm();
 });
