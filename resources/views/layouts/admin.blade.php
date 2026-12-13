@@ -47,6 +47,8 @@
                 <h1 class="font-display text-2xl font-bold">@yield('heading', 'Dashboard')</h1>
 
                 <div class="flex items-center gap-2">
+                    <span class="hidden text-xs font-semibold text-ink-soft sm:inline">{{ auth()->user()?->name }}</span>
+
                     <x-button variant="ghost" size="sm" :href="route('home')">Lihat situs</x-button>
 
                     <form method="POST" action="{{ route('logout') }}">
