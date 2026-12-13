@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use App\Enums\ReservationStatus;
+use App\Models\Package;
+use App\Models\Payment;
+use App\Models\Reservation;
+use App\Models\ReservationLocation;
+use App\Models\Schedule;
+use App\Models\User;
+use DomainException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
+
+class ReservationService
+{
+    /**
+     * Ambil daftar slot jadwal yang masih tersedia untuk layanan dan tanggal tertentu.
+     *
+     * @return Collection<int, Schedule>
+     */
+    public function availableSchedulesFor(int $serviceId, string $date): Collection
+    {
+        $today = today()->toDateString();
+
+        if ($date < $today) {
+            return collect();
+        }
+
+        $query = Schedule::query()
+            ->where('service_id', $serviceId)
+            ->whereDate('date', $date)
+            ->available()
+            ->whereDoesntHave('activeReservation');
+
+        if ($date === $today) {
+            $query->where('start_time', '>', now()->format('H:i:s'));
+        }
+
+        return $query->orderBy('start_time')->get();
+    }
+
+    /**
+     * Buat reservasi baru beserta lokasi (jika On-Demand) dan catatan pembayaran awal secara atomik.
+     *
+     * @param  array<string, mixed>  $validated
+     *
+     * @throws DomainException
+     */
+    public function createReservation(User $user, array $validated, ?UploadedFile $proofFile): Reservation
+    {
+        $proofPath = null;
+
+        if ($proofFile !== null) {
+            $storedPath = $proofFile->store('payment-proofs', 'local');
+
+            if ($storedPath === false) {
+                throw new RuntimeException('Gagal menyimpan bukti pembayaran.');
+            }
+
+            $proofPath = $storedPath;
+        }
+
+        try {
+            return DB::transaction(function () use ($user, $validated, $proofPath): Reservation {
+                $schedule = Schedule::query()
+                    ->whereKey($validated['schedule_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $package = Package::query()
+                    ->with('service')
+                    ->findOrFail($validated['package_id']);
+
+                $scheduleDate = $schedule->date->toDateString();
+                $today = today()->toDateString();
+                $isPastSchedule = $scheduleDate < $today
+                    || ($scheduleDate === $today && $schedule->start_time <= now()->format('H:i:s'));
+
+                if (
+                    ! $package->is_active
+                    || ! $package->service?->is_active
+                    || $schedule->service_id !== $package->service_id
+                    || $schedule->is_available !== true
+                    || $schedule->activeReservation()->exists()
+                    || $isPastSchedule
+                ) {
+                    throw new DomainException('Slot baru saja dipesan orang lain. Silakan pilih jam lain.');
+                }
+
+                $requiresLocation = $package->service->type->requiresLocation();
+                $district = (string) ($validated['district'] ?? '');
+                $transportFee = $requiresLocation
+                    ? (int) config("transport.zones.{$district}.fee", 0)
+                    : 0;
+                $totalPrice = $package->price + $transportFee;
+
+                $reservation = Reservation::query()->create([
+                    'code' => $this->generateUniqueCode(),
+                    'user_id' => $user->id,
+                    'package_id' => $package->id,
+                    'schedule_id' => $schedule->id,
+                    'total_price' => $totalPrice,
+                    'status' => ReservationStatus::Pending,
+                    'customer_note' => $validated['customer_note'] ?? null,
+                ]);
+
+                if ($requiresLocation) {
+                    ReservationLocation::query()->create([
+                        'reservation_id' => $reservation->id,
+                        'address' => $validated['address'],
+                        'district' => $district,
+                        'setup_note' => $validated['setup_note'] ?? null,
+                        'transport_fee' => $transportFee,
+                    ]);
+                }
+
+                Payment::query()->create([
+                    'reservation_id' => $reservation->id,
+                    'method' => PaymentMethod::from($validated['payment_method']),
+                    'amount' => $totalPrice,
+                    'proof_file' => $proofPath,
+                    'status' => PaymentStatus::Pending,
+                ]);
+
+                $schedule->update(['is_available' => false]);
+
+                return $reservation;
+            });
+        } catch (Throwable $e) {
+            if ($proofPath !== null) {
+                Storage::disk('local')->delete($proofPath);
+            }
+
+            if ($e instanceof UniqueConstraintViolationException && str_contains($e->getMessage(), 'active_schedule_id')) {
+                throw new DomainException('Slot baru saja dipesan orang lain. Silakan pilih jam lain.', 0, $e);
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Unggah bukti pembayaran baru untuk reservasi yang sudah ada.
+     */
+    public function uploadPaymentProof(Reservation $reservation, PaymentMethod $method, UploadedFile $proofFile): Payment
+    {
+        $path = $proofFile->store('payment-proofs', 'local');
+
+        if ($path === false) {
+            throw new RuntimeException('Gagal menyimpan bukti pembayaran.');
+        }
+
+        try {
+            return Payment::query()->create([
+                'reservation_id' => $reservation->id,
+                'method' => $method,
+                'amount' => $reservation->total_price,
+                'proof_file' => $path,
+                'status' => PaymentStatus::Pending,
+            ]);
+        } catch (Throwable $e) {
+            Storage::disk('local')->delete($path);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Buat kode reservasi unik dengan format BK-XXXXXX.
+     */
+    private function generateUniqueCode(): string
+    {
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $code = 'BK-'.str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+            if (! Reservation::query()->where('code', $code)->exists()) {
+                return $code;
+            }
+        }
+
+        throw new RuntimeException('Gagal membuat kode reservasi unik.');
+    }
+}
