@@ -13,6 +13,18 @@
     $facilities = $facilities ?? new Collection();
     $serviceTypes = $serviceTypes ?? ServiceType::cases();
 
+    $resolvePublicMedia = static function (?string $path): ?string {
+        if (! filled($path)) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        return Storage::disk('public')->url($path);
+    };
+
     $fileInputClasses = 'field-input file:mr-4 file:rounded-full file:border-0 file:bg-sage-soft file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-sage-deep hover:file:bg-sage-deep hover:file:text-white';
 @endphp
 
@@ -146,9 +158,7 @@
                     <div class="grid gap-4 md:grid-cols-2">
                         @foreach ($services as $service)
                             @php
-                                $serviceThumbnail = filled($service->thumbnail)
-                                    ? Storage::disk('public')->url($service->thumbnail)
-                                    : null;
+                                $serviceThumbnail = $resolvePublicMedia($service->thumbnail);
                                 $serviceTypeLabel = $service->type instanceof ServiceType
                                     ? $service->type->label()
                                     : (string) $service->type;
@@ -531,9 +541,7 @@
                     <div class="grid gap-5 md:grid-cols-2">
                         @foreach ($packages as $package)
                             @php
-                                $packageCover = filled($package->cover_image)
-                                    ? Storage::disk('public')->url($package->cover_image)
-                                    : null;
+                                $packageCover = $resolvePublicMedia($package->cover_image);
                                 $isOnDemandPackage = $package->service?->type === ServiceType::OnDemand;
                                 $reservationsCount = (int) ($package->reservations_count ?? ($package->relationLoaded('reservations') ? $package->reservations->count() : 0));
                                 $packageFacilityIds = $package->facilities
