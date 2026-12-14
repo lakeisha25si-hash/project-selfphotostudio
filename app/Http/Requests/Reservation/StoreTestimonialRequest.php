@@ -2,13 +2,18 @@
 
 namespace App\Http\Requests\Reservation;
 
+use App\Models\Reservation;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreTestimonialRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $reservation = $this->route('reservation');
+
+        return $this->user() !== null
+            && $reservation instanceof Reservation
+            && $this->user()->can('createTestimonial', $reservation);
     }
 
     /**
