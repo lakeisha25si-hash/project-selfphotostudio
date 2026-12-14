@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\GalleryController as AdminGalleryController;
+use App\Http\Controllers\Admin\PackageController as AdminPackageController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
+use App\Http\Controllers\Admin\TestimonialController as AdminTestimonialController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
@@ -81,6 +85,32 @@ Route::prefix('admin')
         Route::post('/jadwal', [AdminScheduleController::class, 'store'])->name('schedules.store');
         Route::patch('/jadwal/{schedule}/toggle', [AdminScheduleController::class, 'toggle'])->name('schedules.toggle');
         Route::delete('/jadwal/{schedule}', [AdminScheduleController::class, 'destroy'])->name('schedules.destroy');
+
+        Route::get('/paket', [AdminPackageController::class, 'index'])->name('packages.index');
+        Route::post('/layanan', [AdminPackageController::class, 'storeService'])->name('services.store');
+        Route::put('/layanan/{service}', [AdminPackageController::class, 'updateService'])->name('services.update');
+        Route::patch('/layanan/{service}/toggle', [AdminPackageController::class, 'toggleService'])->name('services.toggle');
+        Route::delete('/layanan/{service}', [AdminPackageController::class, 'destroyService'])->name('services.destroy');
+        Route::post('/paket', [AdminPackageController::class, 'storePackage'])->name('packages.store');
+        Route::put('/paket/{package}', [AdminPackageController::class, 'updatePackage'])->name('packages.update');
+        Route::patch('/paket/{package}/toggle', [AdminPackageController::class, 'togglePackage'])->name('packages.toggle');
+        Route::delete('/paket/{package}', [AdminPackageController::class, 'destroyPackage'])->name('packages.destroy');
+        Route::post('/fasilitas', [AdminPackageController::class, 'storeFacility'])->name('facilities.store');
+        Route::put('/fasilitas/{facility}', [AdminPackageController::class, 'updateFacility'])->name('facilities.update');
+        Route::delete('/fasilitas/{facility}', [AdminPackageController::class, 'destroyFacility'])->name('facilities.destroy');
+
+        Route::get('/galeri', [AdminGalleryController::class, 'index'])->name('galleries.index');
+        Route::post('/galeri', [AdminGalleryController::class, 'store'])->name('galleries.store');
+        Route::put('/galeri/{gallery}', [AdminGalleryController::class, 'update'])->name('galleries.update');
+        Route::delete('/galeri/{gallery}', [AdminGalleryController::class, 'destroy'])->name('galleries.destroy');
+        Route::post('/galeri/{gallery}/foto', [AdminGalleryController::class, 'storeImages'])->name('galleries.images.store');
+        Route::delete('/galeri/foto/{image}', [AdminGalleryController::class, 'destroyImage'])->name('galleries.images.destroy');
+
+        Route::get('/testimoni', [AdminTestimonialController::class, 'index'])->name('testimonials.index');
+        Route::patch('/testimoni/{testimonial}/toggle', [AdminTestimonialController::class, 'toggle'])->name('testimonials.toggle');
+        Route::delete('/testimoni/{testimonial}', [AdminTestimonialController::class, 'destroy'])->name('testimonials.destroy');
+
+        Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
     });
 
 /*
