@@ -11,6 +11,18 @@
     $services = $services ?? new Collection();
     $galleries = $galleries ?? new Collection();
 
+    $resolvePublicMedia = static function (?string $path): ?string {
+        if (! filled($path)) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        return Storage::disk('public')->url($path);
+    };
+
     $fileInputClasses = 'field-input file:mr-4 file:rounded-full file:border-0 file:bg-sage-soft file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-sage-deep hover:file:bg-sage-deep hover:file:text-white';
 @endphp
 
@@ -145,9 +157,7 @@
                 <div class="space-y-6">
                     @foreach ($galleries as $gallery)
                         @php
-                            $galleryCover = filled($gallery->cover_image)
-                                ? Storage::disk('public')->url($gallery->cover_image)
-                                : null;
+                            $galleryCover = $resolvePublicMedia($gallery->cover_image);
                             $galleryImages = $gallery->images ?? new Collection();
                         @endphp
 
@@ -333,9 +343,7 @@
                                     <div class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
                                         @foreach ($galleryImages as $image)
                                             @php
-                                                $imageUrl = filled($image->image_path)
-                                                    ? Storage::disk('public')->url($image->image_path)
-                                                    : null;
+                                                $imageUrl = $resolvePublicMedia($image->image_path);
                                             @endphp
 
                                             <figure class="flex flex-col justify-between gap-2.5 rounded-xl border border-cream-deep bg-cream/30 p-2.5">
