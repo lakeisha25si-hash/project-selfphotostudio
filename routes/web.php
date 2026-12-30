@@ -31,6 +31,21 @@ Route::post('/ulasan', [TestimonialController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('testimonials.store');
 
+Route::get('/reservasi/buat', [ReservationController::class, 'create'])->name('reservations.create');
+Route::get('/reservasi/slot', [ReservationController::class, 'availableSlots'])->name('reservations.slots');
+Route::post('/reservasi', [ReservationController::class, 'store'])
+    ->middleware('throttle:15,1')
+    ->name('reservations.store');
+
+Route::get('/lacak', [ReservationController::class, 'showTrackForm'])->name('reservations.track');
+Route::post('/lacak', [ReservationController::class, 'lookupTrack'])
+    ->middleware('throttle:10,1')
+    ->name('reservations.track.lookup');
+Route::get('/lacak/{token}', [ReservationController::class, 'showTracked'])->name('reservations.track.show');
+Route::post('/lacak/{token}/bukti', [ReservationController::class, 'storeTrackedPaymentProof'])
+    ->middleware('throttle:10,1')
+    ->name('reservations.track.payment-proof.store');
+
 /*
 |--------------------------------------------------------------------------
 | Autentikasi
@@ -61,9 +76,6 @@ Route::post('/keluar', [AuthController::class, 'logout'])
 
 Route::middleware('auth')->group(function () {
     Route::get('/reservasi', [ReservationController::class, 'index'])->name('reservations.index');
-    Route::get('/reservasi/buat', [ReservationController::class, 'create'])->name('reservations.create');
-    Route::get('/reservasi/slot', [ReservationController::class, 'availableSlots'])->name('reservations.slots');
-    Route::post('/reservasi', [ReservationController::class, 'store'])->name('reservations.store');
     Route::post('/reservasi/{reservation}/bukti', [ReservationController::class, 'storePaymentProof'])->name('reservations.payment-proof.store');
     Route::get('/reservasi/{reservation}/bukti/{payment}', [ReservationController::class, 'showPaymentProof'])->name('reservations.payment-proof.show');
     Route::post('/reservasi/{reservation}/ulasan', [ReservationController::class, 'storeTestimonial'])->name('reservations.testimonial.store');

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreScheduleRequest;
 use App\Models\Schedule;
 use App\Models\Service;
+use Carbon\Carbon;
 use DateTimeImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
 class ScheduleController extends Controller
 {
     /**
-     * Tampilkan daftar slot jadwal per tanggal dengan filter layanan opsional.
+     * Tampilkan daftar slot jadwal per tanggal dan matriks mingguan dengan filter layanan opsional.
      */
     public function index(Request $request): View
     {
@@ -44,11 +45,57 @@ class ScheduleController extends Controller
             ->orderBy('start_time')
             ->get();
 
+        $weekStart = Carbon::parse($selectedDate)->startOfWeek(Carbon::MONDAY);
+        $weekEnd = $weekStart->copy()->endOfWeek(Carbon::SUNDAY);
+        $weekDays = collect(range(0, 6))->map(fn (int $offset) => $weekStart->copy()->addDays($offset));
+        $prevWeekDate = $weekStart->copy()->subWeek()->toDateString();
+        $nextWeekDate = $weekStart->copy()->addWeek()->toDateString();
+
+        $weeklySchedulesQuery = Schedule::query()
+            ->with(['service', 'activeReservation.user'])
+            ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()]);
+
+        if ($selectedServiceId !== null) {
+            $weeklySchedulesQuery->where('service_id', $selectedServiceId);
+        }
+
+        $weeklySchedules = $weeklySchedulesQuery
+            ->orderBy('start_time')
+            ->orderBy('service_id')
+            ->get();
+
+        $weeklyTimeSlots = $weeklySchedules
+            ->pluck('time_range')
+            ->unique()
+            ->values();
+
+        $weeklyMatrix = [];
+
+        foreach ($weeklyTimeSlots as $timeRange) {
+            $weeklyMatrix[$timeRange] = [];
+
+            foreach ($weekDays as $day) {
+                $weeklyMatrix[$timeRange][$day->toDateString()] = collect();
+            }
+        }
+
+        foreach ($weeklySchedules as $schedule) {
+            $dateKey = $schedule->date->toDateString();
+            $weeklyMatrix[$schedule->time_range][$dateKey]->push($schedule);
+        }
+
         return view('admin.schedules.index', compact(
             'services',
             'schedules',
             'selectedServiceId',
             'selectedDate',
+            'weekStart',
+            'weekEnd',
+            'weekDays',
+            'prevWeekDate',
+            'nextWeekDate',
+            'weeklyTimeSlots',
+            'weeklyMatrix',
         ));
     }
 

@@ -17,7 +17,7 @@ class StoreReservationRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return true;
     }
 
     /**
@@ -25,6 +25,8 @@ class StoreReservationRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isGuest = $this->user() === null;
+
         $requiresProof = in_array(
             $this->input('payment_method'),
             [PaymentMethod::Transfer->value, PaymentMethod::Qris->value],
@@ -35,6 +37,15 @@ class StoreReservationRequest extends FormRequest
         $zoneKeys = array_keys(config('transport.zones', []));
 
         return [
+            'customer_name' => $isGuest
+                ? ['required', 'string', 'min:2', 'max:120']
+                : ['nullable', 'string', 'min:2', 'max:120'],
+            'customer_email' => $isGuest
+                ? ['required', 'email', 'max:150']
+                : ['nullable', 'email', 'max:150'],
+            'customer_phone' => $isGuest
+                ? ['required', 'string', 'min:8', 'max:30', 'regex:/^[0-9+\-\s()]+$/']
+                : ['nullable', 'string', 'min:8', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
             'package_id' => ['required', 'integer', 'exists:packages,id'],
             'schedule_id' => ['required', 'integer', 'exists:schedules,id'],
             'customer_note' => ['nullable', 'string', 'max:500'],
@@ -130,6 +141,9 @@ class StoreReservationRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'customer_name' => 'nama lengkap',
+            'customer_email' => 'alamat email',
+            'customer_phone' => 'nomor telepon/WhatsApp',
             'package_id' => 'paket',
             'schedule_id' => 'jadwal',
             'customer_note' => 'catatan',
@@ -147,6 +161,16 @@ class StoreReservationRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'customer_name.required' => 'Nama lengkap wajib diisi.',
+            'customer_name.min' => 'Nama lengkap minimal :min karakter.',
+            'customer_name.max' => 'Nama lengkap maksimal :max karakter.',
+            'customer_email.required' => 'Alamat email wajib diisi.',
+            'customer_email.email' => 'Format alamat email tidak valid.',
+            'customer_email.max' => 'Alamat email maksimal :max karakter.',
+            'customer_phone.required' => 'Nomor telepon/WhatsApp wajib diisi.',
+            'customer_phone.min' => 'Nomor telepon/WhatsApp minimal :min karakter.',
+            'customer_phone.max' => 'Nomor telepon/WhatsApp maksimal :max karakter.',
+            'customer_phone.regex' => 'Nomor telepon/WhatsApp hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
             'package_id.required' => 'Silakan pilih paket sesi terlebih dahulu.',
             'package_id.integer' => 'Paket yang dipilih tidak valid.',
             'package_id.exists' => 'Paket yang dipilih tidak ditemukan.',
