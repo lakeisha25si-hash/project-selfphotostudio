@@ -334,5 +334,80 @@
                 @endif
             @endif
         </section>
+
+        {{-- Syarat & Ketentuan Reservasi --}}
+        <section class="reveal" aria-labelledby="heading-syarat-reservasi">
+            <x-card class="bg-paper">
+                <div class="flex flex-wrap items-end justify-between gap-4 border-b border-cream-deep pb-5">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Informasi Penting</p>
+                        <h2 id="heading-syarat-reservasi" class="mt-1.5 text-heading font-bold text-ink">
+                            Syarat &amp; Ketentuan Reservasi
+                        </h2>
+                        <p class="mt-1.5 max-w-2xl text-sm text-ink-soft">
+                            Mohon perhatikan ketentuan berikut sebelum memesan sesi agar pengalaman self photo berjalan nyaman dan tepat waktu.
+                        </p>
+                    </div>
+
+                    @if (Route::has('reservations.create'))
+                        <x-button :href="route('reservations.create')" variant="primary" size="sm">
+                            Pesan sesi sekarang
+                        </x-button>
+                    @endif
+                </div>
+
+                <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="rounded-xl border border-cream-deep bg-cream p-5">
+                        <span class="inline-flex size-8 items-center justify-center rounded-full bg-sage-soft font-display text-sm font-bold text-accent-deep">1</span>
+                        <h3 class="mt-3 text-base font-bold text-ink">Waktu Kehadiran</h3>
+                        <p class="mt-1.5 text-sm text-ink-soft">
+                            Mohon datang minimal <strong class="text-ink">15 menit sebelum jadwal studio</strong> dimulai untuk persiapan singkat dan pemilihan properti.
+                        </p>
+                    </div>
+
+                    <div class="rounded-xl border border-cream-deep bg-cream p-5">
+                        <span class="inline-flex size-8 items-center justify-center rounded-full bg-sage-soft font-display text-sm font-bold text-accent-deep">2</span>
+                        <h3 class="mt-3 text-base font-bold text-ink">Konsep Self Photo Murni</h3>
+                        <p class="mt-1.5 text-sm text-ink-soft">
+                            Seluruh sesi berlangsung privat <strong class="text-ink">tanpa fotografer</strong> menggunakan remote shutter. Bebas berekspresi dengan nyaman.
+                        </p>
+                    </div>
+
+                    <div class="rounded-xl border border-cream-deep bg-cream p-5">
+                        <span class="inline-flex size-8 items-center justify-center rounded-full bg-sage-soft font-display text-sm font-bold text-accent-deep">3</span>
+                        <h3 class="mt-3 text-base font-bold text-ink">Pembayaran Penuh Satu Kali</h3>
+                        <p class="mt-1.5 text-sm text-ink-soft">
+                            Pembayaran dilakukan <strong class="text-ink">penuh satu kali</strong> melalui <strong class="text-ink">Transfer Bank / QRIS</strong> saat pengajuan reservasi untuk diverifikasi admin.
+                        </p>
+                    </div>
+
+                    <div class="rounded-xl border border-cream-deep bg-cream p-5">
+                        <span class="inline-flex size-8 items-center justify-center rounded-full bg-sage-soft font-display text-sm font-bold text-accent-deep">4</span>
+                        <h3 class="mt-3 text-base font-bold text-ink">Keterlambatan &amp; Pembatalan</h3>
+                        <p class="mt-1.5 text-sm text-ink-soft">
+                            Keterlambatan kedatangan akan mengurangi durasi sesi tanpa pengembalian selisih waktu. Pembatalan atau penjadwalan ulang wajib dikonfirmasi ke admin sebelum jadwal dimulai.
+                        </p>
+                    </div>
+
+                    <div class="rounded-xl border border-cream-deep bg-cream p-5 sm:col-span-2">
+                        <span class="inline-flex size-8 items-center justify-center rounded-full bg-sage-soft font-display text-sm font-bold text-accent-deep">5</span>
+                        <h3 class="mt-3 text-base font-bold text-ink">Tarif Zona Transport On-Demand</h3>
+                        <p class="mt-1.5 text-sm text-ink-soft">
+                            Untuk layanan <strong class="text-ink">On-Demand ke Rumah</strong>, dikenakan tambahan biaya transport sesuai zona jarak lokasi dari studio. Total akhir beserta biaya transport akan ditampilkan otomatis saat memilih paket dan zona di formulir reservasi.
+                        </p>
+                        @if (! empty($transportZones))
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                @foreach ($transportZones as $zone)
+                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-cream-deep bg-paper px-3 py-1 text-xs font-semibold text-ink">
+                                        <span>{{ $zone['label'] }}</span>
+                                        <span class="text-accent-deep">Rp {{ number_format($zone['fee'], 0, ',', '.') }}</span>
+                                    </span>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </x-card>
+        </section>
     </div>
 @endsection

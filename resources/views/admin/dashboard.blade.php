@@ -217,9 +217,14 @@
                                             @endif
                                         </div>
 
-                                        <p class="truncate text-sm font-bold text-ink">
-                                            {{ $reservation->user?->name ?? 'Pelanggan' }}
-                                        </p>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <p class="truncate text-sm font-bold text-ink">
+                                                {{ $reservation->displayCustomerName() }}
+                                            </p>
+                                            @if ($reservation->isGuestBooking())
+                                                <span class="badge badge-neutral text-[10px] px-2 py-0.5">Tamu</span>
+                                            @endif
+                                        </div>
 
                                         <p class="text-xs text-ink-soft">
                                             {{ $reservation->package?->service?->name ?? 'Self Photo' }} &mdash; {{ $reservation->package?->name ?? 'Paket' }}

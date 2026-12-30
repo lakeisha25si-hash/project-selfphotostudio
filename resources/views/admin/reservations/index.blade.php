@@ -146,13 +146,22 @@
                                         </p>
                                     @endif
 
+                                    @php
+                                        $customerEmail = $reservation->displayCustomerEmail();
+                                        $customerPhone = $reservation->displayCustomerPhone();
+                                    @endphp
                                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
-                                        <span class="font-semibold text-ink">{{ $reservation->user?->name ?? 'Pelanggan' }}</span>
-                                        @if (filled($reservation->user?->email))
-                                            <span>&bull; {{ $reservation->user->email }}</span>
+                                        <span class="inline-flex items-center gap-1.5 font-semibold text-ink">
+                                            {{ $reservation->displayCustomerName() }}
+                                            @if ($reservation->isGuestBooking())
+                                                <span class="badge badge-neutral text-[10px] px-2 py-0.5">Tamu</span>
+                                            @endif
+                                        </span>
+                                        @if (filled($customerEmail))
+                                            <span>&bull; {{ $customerEmail }}</span>
                                         @endif
-                                        @if (filled($reservation->user?->phone))
-                                            <span>&bull; {{ $reservation->user->phone }}</span>
+                                        @if (filled($customerPhone))
+                                            <span>&bull; {{ $customerPhone }}</span>
                                         @endif
                                     </div>
                                 </div>

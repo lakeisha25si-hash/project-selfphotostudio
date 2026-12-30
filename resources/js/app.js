@@ -256,7 +256,43 @@ function initReservationForm() {
         slotsEmpty.classList.add('hidden');
     }
 
+    function formatSlotTimeRange(slot) {
+        return (
+            slot.time_range ||
+            (slot.start_time && slot.end_time
+                ? `${String(slot.start_time).slice(0, 5)} - ${String(slot.end_time).slice(0, 5)}`
+                : '')
+        );
+    }
+
     function createSlotOption(slot) {
+        const timeRange = formatSlotTimeRange(slot);
+
+        if (slot.selectable === false) {
+            const chip = document.createElement('div');
+            chip.setAttribute('aria-disabled', 'true');
+            chip.className =
+                'flex cursor-not-allowed items-center justify-between gap-2 rounded-xl border-2 border-cream-deep bg-cream px-4 py-3 text-sm font-semibold text-ink-soft opacity-55';
+
+            const timeText = document.createElement('span');
+            timeText.className = 'line-through';
+            timeText.textContent = timeRange;
+
+            const statusBadge = document.createElement('span');
+            statusBadge.className = 'rounded-full bg-cream-deep px-2 py-0.5 text-[11px] font-bold text-ink-soft';
+            statusBadge.textContent = slot.is_booked
+                ? 'Penuh'
+                : slot.is_available === false
+                    ? 'Tutup'
+                    : slot.is_past
+                        ? 'Lewat'
+                        : 'Tidak tersedia';
+
+            chip.append(timeText, statusBadge);
+
+            return chip;
+        }
+
         const label = document.createElement('label');
         label.setAttribute('for', `schedule-${slot.id}`);
         label.className =
@@ -271,11 +307,7 @@ function initReservationForm() {
         input.required = true;
 
         const text = document.createElement('span');
-        text.textContent =
-            slot.time_range ||
-            (slot.start_time && slot.end_time
-                ? `${String(slot.start_time).slice(0, 5)} - ${String(slot.end_time).slice(0, 5)}`
-                : '');
+        text.textContent = timeRange;
 
         label.append(input, text);
 
@@ -327,6 +359,7 @@ function initReservationForm() {
             const url = new URL(slotsUrl, window.location.origin);
             url.searchParams.set('service_id', serviceId);
             url.searchParams.set('date', date);
+            url.searchParams.set('include_unavailable', '1');
 
             const response = await fetch(url.toString(), {
                 headers: {
@@ -341,11 +374,13 @@ function initReservationForm() {
             }
 
             const payload = await response.json();
-            const slots = Array.isArray(payload)
-                ? payload
+            const slots = Array.isArray(payload?.all_slots)
+                ? payload.all_slots
                 : Array.isArray(payload?.slots)
                     ? payload.slots
-                    : [];
+                    : Array.isArray(payload)
+                        ? payload
+                        : [];
 
             slotsLoading?.classList.add('hidden');
 
@@ -370,6 +405,30 @@ function initReservationForm() {
             slotsLoading?.classList.add('hidden');
             showSlotsEmpty('Gagal memuat daftar jam sesi. Silakan periksa koneksi Anda lalu pilih ulang tanggal.');
         }
+    }
+
+    const serviceFilterButtons = Array.from(form.querySelectorAll('[data-service-filter]'));
+    const serviceGroups = Array.from(form.querySelectorAll('[data-service-group]'));
+
+    if (serviceFilterButtons.length > 0 && serviceGroups.length > 0) {
+        serviceFilterButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                const selectedFilter = button.dataset.serviceFilter || 'all';
+
+                serviceFilterButtons.forEach((btn) => {
+                    const isActive = btn === button;
+                    btn.classList.toggle('btn-dark', isActive);
+                    btn.classList.toggle('btn-secondary', !isActive);
+                    btn.setAttribute('aria-pressed', String(isActive));
+                });
+
+                serviceGroups.forEach((group) => {
+                    const groupType = group.dataset.serviceGroup || '';
+                    const shouldShow = selectedFilter === 'all' || groupType === selectedFilter;
+                    group.classList.toggle('hidden', !shouldShow);
+                });
+            });
+        });
     }
 
     form.querySelectorAll('input[name="package_id"]').forEach((input) => {
