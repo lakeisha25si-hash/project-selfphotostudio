@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,7 +53,7 @@ class AuthController extends Controller
 
         return redirect()
             ->route('home')
-            ->with('success', 'Akun berhasil dibuat. Selamat datang di '.config('app.name').'!');
+            ->with('success', 'Akun berhasil dibuat. Selamat datang di '.Setting::brandName().'!');
     }
 
     public function logout(Request $request): RedirectResponse
