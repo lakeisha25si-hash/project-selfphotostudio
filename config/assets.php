@@ -100,6 +100,19 @@ return [
             'tone' => 'sage',
         ],
 
+        'hero_video' => [
+            'slot' => 'VIDEO SLOT 02',
+            'type' => 'video',
+            'description' => 'Video latar beranda bernuansa low-exposure menampilkan staf menyalakan dan mengatur pencahayaan studio sebelum sesi dimulai.',
+            'position' => 'Beranda — Hero full-bleed latar belakang',
+            'ratio' => '16 / 9',
+            'filename' => 'hero-studio-prep.mp4',
+            'folder' => 'videos',
+            'src' => '/videos/hero-studio-prep.mp4',
+            'alt' => 'Staf KOKOROOM menyalakan dan mengatur pencahayaan lampu studio bernuansa low-exposure sebelum sesi pelanggan dimulai',
+            'tone' => 'sage',
+        ],
+
     ],
 
 ];

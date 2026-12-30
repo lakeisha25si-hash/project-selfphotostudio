@@ -661,6 +661,16 @@ function initCopyButtons() {
     });
 }
 
+function initHeroVideo() {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    document.querySelectorAll('[data-hero-video]').forEach((video) => {
+        video.pause();
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initToggles();
     initPasswordToggle();
@@ -671,4 +681,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initCopyButtons();
     initShrinkingHeader();
     initParallax();
+    initHeroVideo();
 });
