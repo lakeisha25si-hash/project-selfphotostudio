@@ -90,13 +90,13 @@ return [
         'studio_reel' => [
             'slot' => 'VIDEO SLOT 01',
             'type' => 'video',
-            'description' => 'Cuplikan video suasana persiapan hingga sesi foto mandiri di studio Bingkai.',
+            'description' => 'Cuplikan video suasana persiapan hingga sesi foto mandiri di studio KOKOROOM.',
             'position' => 'Beranda — Placeholder slot video suasana studio',
             'ratio' => '16 / 9',
-            'filename' => 'bingkai-studio-reel.mp4',
+            'filename' => 'kokoroom-studio-reel.mp4',
             'folder' => 'videos/studio',
             'src' => null,
-            'alt' => 'Cuplikan video suasana sesi self photo di studio Bingkai',
+            'alt' => 'Cuplikan video suasana sesi self photo di studio KOKOROOM',
             'tone' => 'sage',
         ],
 

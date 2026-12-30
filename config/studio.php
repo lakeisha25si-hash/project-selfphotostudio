@@ -12,4 +12,18 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
+    /*
+     * Nilai bawaan identitas brand dan operasional studio bila tabel settings belum diisi.
+     */
+    'brand' => [
+        'name' => env('APP_NAME', 'KOKOROOM'),
+        'tagline' => env('BRAND_TAGLINE', 'Atur pose sendiri. Foto sendiri. Di studio atau langsung di rumahmu.'),
+        'studio_address' => env('STUDIO_ADDRESS', 'Jl. Studio KOKOROOM No. 12, Pekanbaru'),
+        'whatsapp_number' => env('STUDIO_WHATSAPP', ''),
+        'arrival_policy' => env('STUDIO_ARRIVAL_POLICY', 'Pelanggan wajib hadir minimal 15 menit sebelum jadwal booking. Keterlambatan lebih dari 10 menit dapat mengurangi durasi sesi.'),
+        'bank_name' => env('STUDIO_BANK_NAME', 'BCA'),
+        'bank_account_name' => env('STUDIO_BANK_ACCOUNT_NAME', 'KOKOROOM Studio'),
+        'bank_account_number' => env('STUDIO_BANK_ACCOUNT_NUMBER', ''),
+    ],
+
 ];

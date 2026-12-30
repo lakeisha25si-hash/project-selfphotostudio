@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
+use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\TestimonialController as AdminTestimonialController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GalleryController;
@@ -111,6 +112,9 @@ Route::prefix('admin')
         Route::delete('/testimoni/{testimonial}', [AdminTestimonialController::class, 'destroy'])->name('testimonials.destroy');
 
         Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
+
+        Route::get('/pengaturan', [AdminSettingController::class, 'edit'])->name('settings.edit');
+        Route::put('/pengaturan', [AdminSettingController::class, 'update'])->name('settings.update');
     });
 
 /*

@@ -22,7 +22,7 @@ class EnvironmentAndBookingConstraintTest extends TestCase
     {
         $this->assertSame('selfphotostudio_test', DB::connection()->getDatabaseName());
         $this->assertSame('Asia/Jakarta', config('app.timezone'));
-        $this->assertSame('Bingkai', config('app.name'));
+        $this->assertSame('KOKOROOM', config('app.name'));
         $this->assertSame('id', config('app.locale'));
     }
 

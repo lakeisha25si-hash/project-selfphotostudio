@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'Self Photo Studio') | {{ config('app.name') }}</title>
+    <title>@yield('title', 'Self Photo Studio') | {{ $brandName ?? config('app.name') }}</title>
 
     <script>document.documentElement.classList.add('js');</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -13,7 +13,7 @@
 <body class="flex min-h-screen flex-col">
     <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-cream">Lewati ke konten</a>
 
-    <header class="sticky top-0 z-40 border-b-2 border-ink bg-cream/95 backdrop-blur">
+    <header data-shrink-header class="sticky top-0 z-40 border-b-2 border-ink bg-cream/95 backdrop-blur">
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <x-logo />
 
@@ -46,8 +46,8 @@
     <footer class="mt-16 border-t-2 border-ink bg-sage-deep text-cream">
         <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2">
             <div>
-                <p class="font-display text-2xl font-bold">{{ config('app.name') }}</p>
-                <p class="mt-2 max-w-sm text-sm text-cream/80">Atur pose sendiri. Foto sendiri. Pesan sesi di studio atau minta kami membawa perlengkapan ke rumahmu.</p>
+                <p class="font-display text-2xl font-bold">{{ $brandName ?? config('app.name') }}</p>
+                <p class="mt-2 max-w-sm text-sm text-cream/80">{{ $brandTagline ?? 'Atur pose sendiri. Foto sendiri. Pesan sesi di studio atau minta kami membawa perlengkapan ke rumahmu.' }}</p>
             </div>
 
             <div class="text-sm text-cream/80 md:text-right">
@@ -58,7 +58,7 @@
         </div>
 
         <div class="border-t border-cream/20 py-4 text-center text-xs text-cream/70">
-            &copy; {{ date('Y') }} {{ config('app.name') }}. Layanan self photo, bukan jasa fotografer.
+            &copy; {{ date('Y') }} {{ $brandName ?? config('app.name') }}. Layanan self photo, bukan jasa fotografer.
         </div>
     </footer>
 </body>
