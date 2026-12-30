@@ -7,15 +7,12 @@ use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\ServiceType;
 use App\Enums\UserRole;
-use App\Models\Gallery;
-use App\Models\GalleryImage;
 use App\Models\Package;
 use App\Models\Payment;
 use App\Models\Reservation;
 use App\Models\ReservationLocation;
 use App\Models\Schedule;
 use App\Models\Service;
-use App\Models\Setting;
 use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -30,6 +27,7 @@ class DemoSeeder extends Seeder
         $this->call([
             CatalogSeeder::class,
             ScheduleSeeder::class,
+            GalleryDummySeeder::class,
         ]);
 
         $customers = $this->seedCustomers();
@@ -42,7 +40,6 @@ class DemoSeeder extends Seeder
             ->where('type', ServiceType::OnDemand->value)
             ->firstOrFail();
 
-        $this->seedGalleries($studioService, $onDemandService);
         $this->seedReservations($customers, $studioService, $onDemandService);
     }
 
@@ -88,76 +85,6 @@ class DemoSeeder extends Seeder
         }
 
         return $customers;
-    }
-
-    /**
-     * Buat dua album galeri contoh (Studio dan On-Demand) beserta beberapa foto.
-     */
-    private function seedGalleries(Service $studioService, Service $onDemandService): void
-    {
-        $heroPrimary = config('assets.slots.hero_primary.src') ?? '/images/demo/studio-1.jpg';
-        $heroSecondary = config('assets.slots.hero_secondary.src') ?? '/images/demo/studio-2.jpg';
-        $serviceStudio = config('assets.slots.service_studio.src') ?? '/images/demo/studio-3.jpg';
-        $galleryFallback = config('assets.slots.gallery_fallback.src') ?? '/images/demo/studio-4.jpg';
-        $serviceOnDemand = config('assets.slots.service_on_demand.src') ?? '/images/demo/ondemand-1.jpg';
-        $packageFallback = config('assets.slots.package_fallback.src') ?? '/images/demo/ondemand-2.jpg';
-
-        $studioGallery = Gallery::query()->firstOrCreate(
-            [
-                'service_id' => $studioService->id,
-                'title' => 'Momen Hangat di Studio '.Setting::brandName(),
-            ],
-            [
-                'description' => 'Cuplikan sesi swafoto mandiri dengan pencahayaan lembut dan beragam properti.',
-                'cover_image' => $serviceStudio,
-            ]
-        );
-
-        $studioImages = [
-            ['image_path' => $heroPrimary, 'caption' => 'Setup ruang studio minimalis dengan dua softbox'],
-            ['image_path' => $heroSecondary, 'caption' => 'Sesi akrab bersama sahabat dengan remote shutter'],
-            ['image_path' => $galleryFallback, 'caption' => 'Nuansa hangat di sudut backdrop krem'],
-        ];
-
-        foreach ($studioImages as $image) {
-            GalleryImage::query()->firstOrCreate(
-                [
-                    'gallery_id' => $studioGallery->id,
-                    'image_path' => $image['image_path'],
-                ],
-                [
-                    'caption' => $image['caption'],
-                ]
-            );
-        }
-
-        $onDemandGallery = Gallery::query()->firstOrCreate(
-            [
-                'service_id' => $onDemandService->id,
-                'title' => 'Cerita Keluarga di Ruang Tamu',
-            ],
-            [
-                'description' => 'Dokumentasi pemasangan perlengkapan self photo On-Demand langsung di rumah pelanggan.',
-                'cover_image' => $serviceOnDemand,
-            ]
-        );
-
-        $onDemandImages = [
-            ['image_path' => $serviceOnDemand, 'caption' => 'Potret keluarga santai di ruang tamu rumah'],
-            ['image_path' => $packageFallback, 'caption' => 'Hasil cetak foto instan dari sesi On-Demand'],
-        ];
-
-        foreach ($onDemandImages as $image) {
-            GalleryImage::query()->firstOrCreate(
-                [
-                    'gallery_id' => $onDemandGallery->id,
-                    'image_path' => $image['image_path'],
-                ],
-                [
-                    'caption' => $image['caption'],
-                ]
-            );
-        }
     }
 
     /**
