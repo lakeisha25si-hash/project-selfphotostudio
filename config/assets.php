@@ -103,13 +103,13 @@ return [
         'hero_video' => [
             'slot' => 'VIDEO SLOT 02',
             'type' => 'video',
-            'description' => 'Video latar beranda menampilkan staf menyiapkan pencahayaan softbox, backdrop, dan ruang self photo studio sebelum sesi dimulai.',
+            'description' => 'Video latar beranda bernuansa low-exposure menampilkan staf menyalakan dan mengatur pencahayaan studio sebelum sesi dimulai.',
             'position' => 'Beranda — Hero full-bleed latar belakang',
             'ratio' => '16 / 9',
             'filename' => 'hero-studio-prep.mp4',
             'folder' => 'videos',
             'src' => '/videos/hero-studio-prep.mp4',
-            'alt' => 'Staf KOKOROOM menyiapkan ruang self photo studio, pencahayaan softbox, dan backdrop untuk sesi pelanggan',
+            'alt' => 'Staf KOKOROOM menyalakan dan mengatur pencahayaan lampu studio bernuansa low-exposure sebelum sesi pelanggan dimulai',
             'tone' => 'sage',
         ],
 

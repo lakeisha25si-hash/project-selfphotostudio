@@ -92,20 +92,8 @@
             @endif
         </div>
 
-        <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/60 to-ink/35" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/55 to-ink/35" aria-hidden="true"></div>
         <div class="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ink/65 to-transparent" aria-hidden="true"></div>
-
-        @if ($heroVideoUrl)
-            <button
-                type="button"
-                data-hero-video-toggle="hero-motion-video"
-                aria-pressed="false"
-                aria-label="Jeda video latar"
-                class="absolute bottom-4 right-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-cream/40 bg-ink/70 px-3.5 py-1.5 text-xs font-semibold text-cream backdrop-blur-sm transition hover:bg-ink/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
-            >
-                Jeda video
-            </button>
-        @endif
 
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:py-24">
             <div class="reveal max-w-2xl">

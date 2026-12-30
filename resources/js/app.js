@@ -662,41 +662,12 @@ function initCopyButtons() {
 }
 
 function initHeroVideo() {
-    const videos = document.querySelectorAll('[data-hero-video]');
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reduceMotion) {
-        videos.forEach((video) => {
-            video.pause();
-        });
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
     }
 
-    document.querySelectorAll('[data-hero-video-toggle]').forEach((button) => {
-        const videoId = button.dataset.heroVideoToggle;
-        const video = videoId ? document.getElementById(videoId) : null;
-
-        if (!video) {
-            return;
-        }
-
-        const syncState = () => {
-            const isPaused = video.paused;
-            button.setAttribute('aria-pressed', String(isPaused));
-            button.setAttribute('aria-label', isPaused ? 'Putar video latar' : 'Jeda video latar');
-            button.textContent = isPaused ? 'Putar video' : 'Jeda video';
-        };
-
-        syncState();
-        video.addEventListener('play', syncState);
-        video.addEventListener('pause', syncState);
-
-        button.addEventListener('click', () => {
-            if (video.paused) {
-                video.play().catch(() => {});
-            } else {
-                video.pause();
-            }
-        });
+    document.querySelectorAll('[data-hero-video]').forEach((video) => {
+        video.pause();
     });
 }
 

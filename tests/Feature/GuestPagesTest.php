@@ -641,6 +641,7 @@ class GuestPagesTest extends TestCase
         $response->assertSee('muted', false);
         $response->assertSee('loop', false);
         $response->assertSee('playsinline', false);
-        $response->assertSee('data-hero-video-toggle', false);
+        $response->assertDontSee('data-hero-video-toggle', false);
+        $response->assertDontSee('Jeda video');
     }
 }
