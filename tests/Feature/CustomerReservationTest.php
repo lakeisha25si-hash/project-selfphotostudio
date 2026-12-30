@@ -211,7 +211,7 @@ class CustomerReservationTest extends TestCase
         $historyResponse->assertSee($reservation->code);
     }
 
-    public function test_reservasi_on_demand_tunai_tanpa_bukti_menghitung_tarif_server_dan_mengabaikan_manipulasi_input(): void
+    public function test_reservasi_on_demand_transfer_tanpa_bukti_menghitung_tarif_server_dan_mengabaikan_manipulasi_input(): void
     {
         $this->travelTo(Carbon::parse('2026-12-14 10:00:00', 'Asia/Jakarta'));
 
@@ -227,7 +227,7 @@ class CustomerReservationTest extends TestCase
         $response = $this->actingAs($customer)->post(route('reservations.store'), [
             'package_id' => $package->id,
             'schedule_id' => $schedule->id,
-            'payment_method' => PaymentMethod::Cash->value,
+            'payment_method' => PaymentMethod::Transfer->value,
             'address' => 'Jl. Dipatiukur No. 42, Kecamatan Coblong, Kota Bandung',
             'district' => 'zona_2',
             'setup_note' => 'Ruang keluarga lantai 1, tersedia colokan listrik.',
@@ -253,7 +253,7 @@ class CustomerReservationTest extends TestCase
 
         $this->assertCount(1, $reservation->payments);
         $payment = $reservation->payments->first();
-        $this->assertSame(PaymentMethod::Cash, $payment->method);
+        $this->assertSame(PaymentMethod::Transfer, $payment->method);
         $this->assertSame(PaymentStatus::Pending, $payment->status);
         $this->assertSame($reservation->total_price, $payment->amount);
         $this->assertNull($payment->proof_file);
@@ -277,7 +277,7 @@ class CustomerReservationTest extends TestCase
             ->post(route('reservations.store'), [
                 'package_id' => $studioPackage->id,
                 'schedule_id' => $onDemandSchedule->id,
-                'payment_method' => PaymentMethod::Cash->value,
+                'payment_method' => PaymentMethod::Transfer->value,
             ]);
 
         $response->assertRedirect(route('reservations.create'));
@@ -302,7 +302,7 @@ class CustomerReservationTest extends TestCase
             ->post(route('reservations.store'), [
                 'package_id' => $inactivePackage->id,
                 'schedule_id' => $activeServiceSchedule->id,
-                'payment_method' => PaymentMethod::Cash->value,
+                'payment_method' => PaymentMethod::Transfer->value,
             ]);
 
         $packageResponse->assertRedirect(route('reservations.create'));
@@ -316,7 +316,7 @@ class CustomerReservationTest extends TestCase
             ->post(route('reservations.store'), [
                 'package_id' => $packageUnderInactiveService->id,
                 'schedule_id' => $inactiveServiceSchedule->id,
-                'payment_method' => PaymentMethod::Cash->value,
+                'payment_method' => PaymentMethod::Transfer->value,
             ]);
 
         $serviceResponse->assertRedirect(route('reservations.create'));
@@ -340,7 +340,7 @@ class CustomerReservationTest extends TestCase
             ->post(route('reservations.store'), [
                 'package_id' => $package->id,
                 'schedule_id' => $pastDateSchedule->id,
-                'payment_method' => PaymentMethod::Cash->value,
+                'payment_method' => PaymentMethod::Transfer->value,
             ]);
 
         $pastDateResponse->assertRedirect(route('reservations.create'));
@@ -351,7 +351,7 @@ class CustomerReservationTest extends TestCase
             ->post(route('reservations.store'), [
                 'package_id' => $package->id,
                 'schedule_id' => $pastTimeTodaySchedule->id,
-                'payment_method' => PaymentMethod::Cash->value,
+                'payment_method' => PaymentMethod::Transfer->value,
             ]);
 
         $pastTimeResponse->assertRedirect(route('reservations.create'));
@@ -359,7 +359,7 @@ class CustomerReservationTest extends TestCase
         $this->assertDatabaseCount('reservations', 0);
     }
 
-    public function test_validasi_menolak_bukti_kosong_saat_transfer_atau_qris_serta_berkas_tidak_valid(): void
+    public function test_validasi_menolak_metode_tunai_serta_berkas_bukti_tidak_valid(): void
     {
         $this->travelTo(Carbon::parse('2026-12-14 10:00:00', 'Asia/Jakarta'));
 
@@ -368,29 +368,17 @@ class CustomerReservationTest extends TestCase
         $package = $this->createPackage($studioService, 'Solo Basic', 65000);
         $schedule = $this->createSchedule($studioService, '2026-12-15', '10:00:00', '11:30:00', true);
 
-        // Transfer tanpa bukti.
-        $transferResponse = $this->actingAs($customer)
+        // Metode tunai ditolak.
+        $cashResponse = $this->actingAs($customer)
             ->from(route('reservations.create'))
             ->post(route('reservations.store'), [
                 'package_id' => $package->id,
                 'schedule_id' => $schedule->id,
-                'payment_method' => PaymentMethod::Transfer->value,
+                'payment_method' => 'tunai',
             ]);
 
-        $transferResponse->assertRedirect(route('reservations.create'));
-        $transferResponse->assertSessionHasErrors('proof_file');
-
-        // QRIS tanpa bukti.
-        $qrisResponse = $this->actingAs($customer)
-            ->from(route('reservations.create'))
-            ->post(route('reservations.store'), [
-                'package_id' => $package->id,
-                'schedule_id' => $schedule->id,
-                'payment_method' => PaymentMethod::Qris->value,
-            ]);
-
-        $qrisResponse->assertRedirect(route('reservations.create'));
-        $qrisResponse->assertSessionHasErrors('proof_file');
+        $cashResponse->assertRedirect(route('reservations.create'));
+        $cashResponse->assertSessionHasErrors('payment_method');
 
         // File non-gambar (.pdf).
         $pdfResponse = $this->actingAs($customer)
@@ -437,7 +425,7 @@ class CustomerReservationTest extends TestCase
         $this->actingAs($firstCustomer)->post(route('reservations.store'), [
             'package_id' => $package->id,
             'schedule_id' => $schedule->id,
-            'payment_method' => PaymentMethod::Cash->value,
+            'payment_method' => PaymentMethod::Transfer->value,
         ])->assertRedirect(route('reservations.index'));
 
         $this->assertDatabaseCount('reservations', 1);
@@ -465,7 +453,7 @@ class CustomerReservationTest extends TestCase
             ->post(route('reservations.store'), [
                 'package_id' => $package->id,
                 'schedule_id' => $schedule->id,
-                'payment_method' => PaymentMethod::Cash->value,
+                'payment_method' => PaymentMethod::Qris->value,
             ]);
 
         $forcedHttpDoubleBooking->assertRedirect(route('reservations.create'));
