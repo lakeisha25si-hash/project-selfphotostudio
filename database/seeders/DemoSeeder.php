@@ -15,6 +15,7 @@ use App\Models\Reservation;
 use App\Models\ReservationLocation;
 use App\Models\Schedule;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -53,17 +54,17 @@ class DemoSeeder extends Seeder
     private function seedCustomers(): array
     {
         $definitions = [
-            'nadia@bingkai.test' => [
+            'nadia@kokoroom.test' => [
                 'name' => 'Nadia Pratama',
                 'phone' => '081234567801',
                 'password' => 'password123',
             ],
-            'dimas@bingkai.test' => [
+            'dimas@kokoroom.test' => [
                 'name' => 'Dimas Kusuma',
                 'phone' => '081234567802',
                 'password' => 'password123',
             ],
-            'rani@bingkai.test' => [
+            'rani@kokoroom.test' => [
                 'name' => 'Rani Wijaya',
                 'phone' => '081234567803',
                 'password' => 'password123',
@@ -104,7 +105,7 @@ class DemoSeeder extends Seeder
         $studioGallery = Gallery::query()->firstOrCreate(
             [
                 'service_id' => $studioService->id,
-                'title' => 'Momen Hangat di Studio Bingkai',
+                'title' => 'Momen Hangat di Studio '.Setting::brandName(),
             ],
             [
                 'description' => 'Cuplikan sesi swafoto mandiri dengan pencahayaan lembut dan beragam properti.',
@@ -197,7 +198,7 @@ class DemoSeeder extends Seeder
 
             $reservation = Reservation::query()->create([
                 'code' => 'BK-900001',
-                'user_id' => $customers['nadia@bingkai.test']->id,
+                'user_id' => $customers['nadia@kokoroom.test']->id,
                 'package_id' => $soloBasic->id,
                 'schedule_id' => $schedule->id,
                 'total_price' => $totalPrice,
@@ -228,7 +229,7 @@ class DemoSeeder extends Seeder
 
             $reservation = Reservation::query()->create([
                 'code' => 'BK-900002',
-                'user_id' => $customers['dimas@bingkai.test']->id,
+                'user_id' => $customers['dimas@kokoroom.test']->id,
                 'package_id' => $homeMini->id,
                 'schedule_id' => $schedule->id,
                 'total_price' => $totalPrice,
@@ -271,7 +272,7 @@ class DemoSeeder extends Seeder
 
             $reservation = Reservation::query()->create([
                 'code' => 'BK-900003',
-                'user_id' => $customers['rani@bingkai.test']->id,
+                'user_id' => $customers['rani@kokoroom.test']->id,
                 'package_id' => $duoFrame->id,
                 'schedule_id' => $schedule->id,
                 'total_price' => $totalPrice,
@@ -295,7 +296,7 @@ class DemoSeeder extends Seeder
             Testimonial::query()->firstOrCreate(
                 ['reservation_id' => $reservation->id],
                 [
-                    'user_id' => $customers['rani@bingkai.test']->id,
+                    'user_id' => $customers['rani@kokoroom.test']->id,
                     'rating' => 5,
                     'comment' => 'Studionya privat, pencahayaan lembut, dan hasil cetak 4R langsung jadi dengan warna yang hangat.',
                     'is_published' => true,
@@ -313,7 +314,7 @@ class DemoSeeder extends Seeder
 
             $reservation = Reservation::query()->create([
                 'code' => 'BK-900004',
-                'user_id' => $customers['nadia@bingkai.test']->id,
+                'user_id' => $customers['nadia@kokoroom.test']->id,
                 'package_id' => $homeParty->id,
                 'schedule_id' => $schedule->id,
                 'total_price' => $totalPrice,
