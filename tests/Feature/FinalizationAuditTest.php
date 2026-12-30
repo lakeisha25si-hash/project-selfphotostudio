@@ -85,7 +85,7 @@ class FinalizationAuditTest extends TestCase
             'reservations' => 4,
             'locations' => 2,
             'payments' => 4,
-            'testimonials' => 1,
+            'testimonials' => 5,
         ];
 
         $this->assertGreaterThan(0, $expectedCounts['schedules']);
