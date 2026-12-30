@@ -51,13 +51,13 @@ return [
         'service_on_demand' => [
             'slot' => 'IMAGE SLOT 04',
             'type' => 'image',
-            'description' => 'Keluarga tersenyum hangat berfoto bersama di ruang tamu rumah.',
+            'description' => 'Keluarga besar tersenyum hangat berfoto bersama di studio dengan latar bata krem minimalis.',
             'position' => 'Beranda & Layanan — Kartu layanan On-Demand ke Rumah',
             'ratio' => '4 / 3',
             'filename' => 'layanan-ondemand-rumah.jpg',
             'folder' => 'images/services',
-            'src' => 'https://images.pexels.com/photos/7983216/pexels-photo-7983216.jpeg?auto=compress&cs=tinysrgb&w=1200',
-            'alt' => 'Keluarga tersenyum bahagia saat mengambil foto bersama di sofa ruang tamu',
+            'src' => '/images/demo/family-1.jpg',
+            'alt' => 'Keluarga besar tersenyum bersama saat sesi self photo di studio bernuansa hangat',
             'tone' => 'sand',
         ],
 
