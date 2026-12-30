@@ -168,68 +168,32 @@
                 @foreach ($services as $service)
                     @php
                         $isOnDemand = $service->type === ServiceType::OnDemand;
-                        $fallbackSlot = $isOnDemand ? 'service_on_demand' : 'service_studio';
-                        $serviceImage = $resolveMedia($service->thumbnail, $fallbackSlot);
                     @endphp
 
-                    <x-card class="reveal stagger-item group flex h-full flex-col overflow-hidden p-0" style="--stagger-index: {{ $loop->index }};">
-                        @if ($isOnDemand)
-                            <!-- IMAGE SLOT: service_on_demand | Posisi: Kartu layanan On-Demand | Rasio: 16:9 | Sumber: config('assets.slots.service_on_demand') -->
-                        @else
-                            <!-- IMAGE SLOT: service_studio | Posisi: Kartu layanan Studio | Rasio: 16:9 | Sumber: config('assets.slots.service_studio') -->
+                    <x-card class="reveal stagger-item flex h-full flex-col p-6 sm:p-7" style="--stagger-index: {{ $loop->index }};">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="badge {{ $isOnDemand ? 'badge-info' : 'badge-success' }}">
+                                {{ $service->type->label() }}
+                            </span>
+                            <span class="badge badge-neutral">
+                                {{ $service->packages_count ?? 0 }} paket aktif
+                            </span>
+                        </div>
+
+                        <h3 class="mt-4 text-sub font-bold text-ink">{{ $service->name }}</h3>
+
+                        @if ($service->description)
+                            <p class="mt-2 text-sm leading-relaxed text-ink-soft">{{ $service->description }}</p>
                         @endif
-                        <x-photo
-                            :src="$serviceImage"
-                            :alt="$service->name"
-                            :tone="$isOnDemand ? 'blush' : 'sage'"
-                            ratio="16 / 9"
-                            class="photo-zoom border-b-2 border-cream-deep"
-                        />
 
-                        <div class="flex flex-1 flex-col p-6">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="badge {{ $isOnDemand ? 'badge-info' : 'badge-success' }}">
-                                    {{ $service->type->label() }}
-                                </span>
-                                <span class="badge badge-neutral">
-                                    {{ $service->packages_count ?? 0 }} paket aktif
-                                </span>
-                            </div>
-
-                            <h3 class="mt-4 text-sub font-bold text-ink">{{ $service->name }}</h3>
-
-                            @if ($service->description)
-                                <p class="mt-2 text-sm text-ink-soft">{{ $service->description }}</p>
-                            @endif
-
-                            @if ($isOnDemand && ! empty($transportZones))
-                                <div class="mt-5 rounded-xl border border-cream-deep bg-cream p-4">
-                                    <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Tarif Zona Transport On-Demand</p>
-                                    <ul class="mt-2.5 space-y-2 text-xs text-ink">
-                                        @foreach ($transportZones as $zone)
-                                            <li class="flex items-center justify-between gap-3 border-b border-cream-deep/80 pb-1.5 last:border-b-0 last:pb-0">
-                                                <div>
-                                                    <span class="font-semibold">{{ $zone['label'] }}</span>
-                                                    <span class="text-ink-soft"> &mdash; {{ $zone['description'] }}</span>
-                                                </div>
-                                                <span class="shrink-0 font-bold text-ink">
-                                                    Rp {{ number_format($zone['fee'], 0, ',', '.') }}
-                                                </span>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                </div>
-                            @endif
-
-                            <div class="mt-auto pt-6">
-                                <x-button
-                                    :href="route('services.index', ['type' => $service->type->value])"
-                                    variant="dark"
-                                    size="sm"
-                                >
-                                    Lihat paket {{ $service->type->label() }}
-                                </x-button>
-                            </div>
+                        <div class="mt-auto pt-6">
+                            <x-button
+                                :href="route('services.index', ['type' => $service->type->value])"
+                                variant="dark"
+                                size="sm"
+                            >
+                                Lihat paket {{ $service->type->label() }}
+                            </x-button>
                         </div>
                     </x-card>
                 @endforeach
@@ -429,46 +393,74 @@
                     <p class="mt-2 text-sm text-ink-soft">Album inspirasi pose dan hasil sesi akan segera ditambahkan di sini.</p>
                 </x-card>
             @else
-                <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($galleries as $gallery)
-                        @php
-                            $galleryCover = $resolveMedia($gallery->cover_image, 'gallery_fallback');
-                            $photoCount = $gallery->images_count ?? ($gallery->relationLoaded('images') ? $gallery->images->count() : 0);
-                        @endphp
+                <div class="reveal gallery-marquee-wrap mt-10" aria-label="Galeri foto berjalan">
+                    <div class="gallery-marquee-track">
+                        <div class="flex shrink-0 items-stretch gap-5 pr-5">
+                            @foreach ($galleries as $gallery)
+                                @php
+                                    $galleryCover = $resolveMedia($gallery->cover_image, 'gallery_fallback');
+                                    $photoCount = $gallery->images_count ?? ($gallery->relationLoaded('images') ? $gallery->images->count() : 0);
+                                @endphp
 
-                        <a
-                            href="{{ route('gallery.index', $gallery->service_id ? ['service' => $gallery->service_id] : []) }}"
-                            class="reveal card group flex h-full flex-col overflow-hidden bg-cream p-0 transition hover:border-ink"
-                        >
-                            <!-- IMAGE SLOT: gallery_fallback | Posisi: Cover album galeri beranda | Rasio: 4:3 | Sumber: config('assets.slots.gallery_fallback') -->
-                            <x-photo
-                                :src="$galleryCover"
-                                :alt="$gallery->title"
-                                :tone="$loop->even ? 'sand' : 'sage'"
-                                ratio="4 / 3"
-                                class="photo-zoom border-b-2 border-cream-deep"
-                            />
+                                <a
+                                    href="{{ route('gallery.index', $gallery->service_id ? ['service' => $gallery->service_id] : []) }}"
+                                    class="group relative block w-72 shrink-0 overflow-hidden rounded-card sm:w-80"
+                                >
+                                    <!-- IMAGE SLOT: gallery_fallback | Posisi: Slide galeri beranda | Rasio: 4:3 | Sumber: config('assets.slots.gallery_fallback') -->
+                                    <x-photo
+                                        :src="$galleryCover"
+                                        :alt="$gallery->title"
+                                        :tone="$loop->even ? 'sand' : 'sage'"
+                                        ratio="4 / 3"
+                                        class="photo-zoom"
+                                    />
 
-                            <div class="flex flex-1 flex-col p-5">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="badge badge-neutral">
-                                        {{ $gallery->service?->name ?? 'Studio' }}
-                                    </span>
-                                    <span class="text-xs font-semibold text-ink-soft">
-                                        {{ $photoCount }} foto
-                                    </span>
-                                </div>
+                                    <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/35 to-transparent p-4 pt-12 text-cream">
+                                        <div class="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-cream/85">
+                                            <span>{{ $gallery->service?->name ?? 'Studio' }}</span>
+                                            <span>{{ $photoCount }} foto</span>
+                                        </div>
+                                        <h3 class="mt-1 truncate font-display text-base font-bold text-cream">
+                                            {{ $gallery->title }}
+                                        </h3>
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
 
-                                <h3 class="mt-3 text-lg font-bold text-ink group-hover:text-sage-deep">
-                                    {{ $gallery->title }}
-                                </h3>
+                        <div class="gallery-marquee-clone flex shrink-0 items-stretch gap-5 pr-5" aria-hidden="true">
+                            @foreach ($galleries as $gallery)
+                                @php
+                                    $galleryCover = $resolveMedia($gallery->cover_image, 'gallery_fallback');
+                                    $photoCount = $gallery->images_count ?? ($gallery->relationLoaded('images') ? $gallery->images->count() : 0);
+                                @endphp
 
-                                @if ($gallery->description)
-                                    <p class="mt-1.5 line-clamp-2 text-sm text-ink-soft">{{ $gallery->description }}</p>
-                                @endif
-                            </div>
-                        </a>
-                    @endforeach
+                                <a
+                                    href="{{ route('gallery.index', $gallery->service_id ? ['service' => $gallery->service_id] : []) }}"
+                                    tabindex="-1"
+                                    class="group relative block w-72 shrink-0 overflow-hidden rounded-card sm:w-80"
+                                >
+                                    <x-photo
+                                        :src="$galleryCover"
+                                        :alt="$gallery->title"
+                                        :tone="$loop->even ? 'sand' : 'sage'"
+                                        ratio="4 / 3"
+                                        class="photo-zoom"
+                                    />
+
+                                    <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/35 to-transparent p-4 pt-12 text-cream">
+                                        <div class="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-cream/85">
+                                            <span>{{ $gallery->service?->name ?? 'Studio' }}</span>
+                                            <span>{{ $photoCount }} foto</span>
+                                        </div>
+                                        <p class="mt-1 truncate font-display text-base font-bold text-cream">
+                                            {{ $gallery->title }}
+                                        </p>
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
             @endif
         </div>

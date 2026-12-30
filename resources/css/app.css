@@ -351,3 +351,47 @@ header[data-shrink-header].is-scrolled > div {
         display: none;
     }
 }
+
+/* Galeri berjalan halus di beranda */
+.gallery-marquee-wrap {
+    overflow: hidden;
+    width: 100%;
+    mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+}
+
+.gallery-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: gallery-marquee 38s linear infinite;
+}
+
+.gallery-marquee-wrap:hover .gallery-marquee-track,
+.gallery-marquee-wrap:focus-within .gallery-marquee-track {
+    animation-play-state: paused;
+}
+
+@keyframes gallery-marquee {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gallery-marquee-wrap {
+        overflow-x: auto;
+        mask-image: none;
+        -webkit-mask-image: none;
+    }
+
+    .gallery-marquee-track {
+        animation: none;
+    }
+
+    .gallery-marquee-clone {
+        display: none;
+    }
+}
