@@ -95,16 +95,71 @@
                 <div class="space-y-8 lg:col-span-8">
                     {{-- Bagian 1: Pilih Layanan & Paket --}}
                     <section class="card space-y-6" aria-labelledby="heading-pilih-paket">
-                        <div>
-                            <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Langkah 1</p>
-                            <h2 id="heading-pilih-paket" class="mt-1 text-heading font-bold text-ink">
-                                Pilih Layanan &amp; Paket
-                            </h2>
-                            <p class="mt-1 text-sm text-ink-soft">
-                                Pilih satu paket dari layanan Sesi di Studio atau On-Demand ke Rumah.
-                            </p>
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Langkah 1</p>
+                                <h2 id="heading-pilih-paket" class="mt-1 text-heading font-bold text-ink">
+                                    {{ $selectedPackage ? 'Paket yang Dipilih' : 'Pilih Layanan & Paket' }}
+                                </h2>
+                                <p class="mt-1 text-sm text-ink-soft">
+                                    {{ $selectedPackage ? 'Pastikan paket di bawah sudah sesuai sebelum memilih tanggal dan jam sesi.' : 'Pilih satu paket dari layanan Sesi di Studio atau On-Demand ke Rumah.' }}
+                                </p>
+                            </div>
+
+                            @if ($selectedPackage)
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary btn-sm"
+                                    data-toggle-target="#change-package-panel"
+                                    aria-expanded="false"
+                                    aria-controls="change-package-panel"
+                                >
+                                    Ganti paket
+                                </button>
+                            @endif
                         </div>
 
+                        @if ($selectedPackage)
+                            <div
+                                id="selected-package-card"
+                                class="rounded-card border-2 border-accent bg-accent-soft/20 p-5 shadow-pop"
+                            >
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <span
+                                            id="selected-package-service"
+                                            class="badge {{ $isOnDemandSelected ? 'badge-info' : 'badge-success' }}"
+                                        >
+                                            {{ $selectedService?->name ?? 'Self Photo' }}
+                                        </span>
+                                        <h3 id="selected-package-name" class="mt-2 font-display text-2xl font-bold text-ink">
+                                            {{ $selectedPackage->name }}
+                                        </h3>
+                                    </div>
+                                    <p id="selected-package-price" class="font-display text-2xl font-bold text-accent-deep">
+                                        Rp {{ number_format($selectedPackage->price, 0, ',', '.') }}
+                                    </p>
+                                </div>
+
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+                                    <span id="selected-package-duration" class="rounded-full bg-white px-3 py-1 text-ink">
+                                        {{ $selectedPackage->duration_minutes }} menit
+                                    </span>
+                                    <span id="selected-package-max-people" class="rounded-full bg-white px-3 py-1 text-ink">
+                                        Maks. {{ $selectedPackage->max_people }} orang
+                                    </span>
+                                </div>
+
+                                <p
+                                    id="selected-package-description"
+                                    class="mt-3 text-sm text-ink-soft {{ $selectedPackage->description ? '' : 'hidden' }}"
+                                >
+                                    {{ $selectedPackage->description }}
+                                </p>
+                            </div>
+                        @endif
+
+                        <div id="change-package-panel" class="space-y-6 {{ $selectedPackage ? 'hidden' : '' }}">
                         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter jenis layanan">
                             <button
                                 type="button"
@@ -175,6 +230,9 @@
                                                             data-price="{{ $package->price }}"
                                                             data-name="{{ $package->name }}"
                                                             data-service-name="{{ $service->name }}"
+                                                            data-duration="{{ $package->duration_minutes }}"
+                                                            data-max-people="{{ $package->max_people }}"
+                                                            data-description="{{ $package->description ?? '' }}"
                                                             data-facilities="{{ $package->facilities->pluck('name')->implode('|') }}"
                                                             class="mt-1 size-4 shrink-0 accent-accent"
                                                             @checked((int) $selectedPackageId === $package->id)
@@ -218,6 +276,7 @@
                                     @endif
                                 </div>
                             @endforeach
+                        </div>
                         </div>
 
                         @error('package_id')

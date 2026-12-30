@@ -266,4 +266,37 @@ class PaymentFlowAndSimulationTest extends TestCase
             ->assertOk()
             ->assertExactJson(['slots' => []]);
     }
+
+    public function test_saat_paket_sudah_dipilih_halaman_reservasi_menyembunyikan_daftar_paket_lainnya(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-30 22:45:00', 'Asia/Jakarta'));
+
+        $studio = Service::create([
+            'name' => 'Studio Privat KOKOROOM',
+            'type' => ServiceType::Studio,
+            'is_active' => true,
+        ]);
+        $solo = Package::create([
+            'service_id' => $studio->id,
+            'name' => 'Solo Basic',
+            'price' => 65000,
+            'duration_minutes' => 20,
+            'max_people' => 1,
+            'is_active' => true,
+        ]);
+        Package::create([
+            'service_id' => $studio->id,
+            'name' => 'Duo Frame',
+            'price' => 110000,
+            'duration_minutes' => 30,
+            'max_people' => 2,
+            'is_active' => true,
+        ]);
+
+        $this->get(route('reservations.create', ['package' => $solo->id]))
+            ->assertOk()
+            ->assertSee('id="selected-package-card"', false)
+            ->assertSee('Ganti paket')
+            ->assertSee('id="change-package-panel" class="space-y-6 hidden"', false);
+    }
 }

@@ -280,6 +280,39 @@ function initReservationForm() {
                 summaryFacilitiesWrap.classList.remove('hidden');
             }
         }
+
+        const selectedCard = document.getElementById('selected-package-card');
+        if (selectedCard && selectedPackage) {
+            const cardService = document.getElementById('selected-package-service');
+            const cardName = document.getElementById('selected-package-name');
+            const cardPrice = document.getElementById('selected-package-price');
+            const cardDuration = document.getElementById('selected-package-duration');
+            const cardMaxPeople = document.getElementById('selected-package-max-people');
+            const cardDescription = document.getElementById('selected-package-description');
+
+            if (cardService) {
+                cardService.textContent = serviceName;
+                cardService.classList.toggle('badge-info', isOnDemand);
+                cardService.classList.toggle('badge-success', !isOnDemand);
+            }
+            if (cardName) {
+                cardName.textContent = packageName;
+            }
+            if (cardPrice) {
+                cardPrice.textContent = formatRupiah(packagePrice);
+            }
+            if (cardDuration) {
+                cardDuration.textContent = `${selectedPackage.dataset.duration || '0'} menit`;
+            }
+            if (cardMaxPeople) {
+                cardMaxPeople.textContent = `Maks. ${selectedPackage.dataset.maxPeople || '0'} orang`;
+            }
+            if (cardDescription) {
+                const desc = (selectedPackage.dataset.description || '').trim();
+                cardDescription.textContent = desc;
+                cardDescription.classList.toggle('hidden', desc.length === 0);
+            }
+        }
     }
 
     function showSlotsEmpty(message) {
