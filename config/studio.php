@@ -23,7 +23,7 @@ return [
         'arrival_policy' => env('STUDIO_ARRIVAL_POLICY', 'Pelanggan wajib hadir minimal 15 menit sebelum jadwal booking. Keterlambatan lebih dari 10 menit dapat mengurangi durasi sesi.'),
         'bank_name' => env('STUDIO_BANK_NAME', 'BCA'),
         'bank_account_name' => env('STUDIO_BANK_ACCOUNT_NAME', 'KOKOROOM Studio'),
-        'bank_account_number' => env('STUDIO_BANK_ACCOUNT_NUMBER', ''),
+        'bank_account_number' => env('STUDIO_BANK_ACCOUNT_NUMBER', '1234-5678-9012'),
     ],
 
 ];
