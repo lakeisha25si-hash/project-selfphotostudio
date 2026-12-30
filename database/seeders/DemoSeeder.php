@@ -28,6 +28,7 @@ class DemoSeeder extends Seeder
             CatalogSeeder::class,
             ScheduleSeeder::class,
             GalleryDummySeeder::class,
+            TestimonialDummySeeder::class,
         ]);
 
         $customers = $this->seedCustomers();

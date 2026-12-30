@@ -43,6 +43,8 @@ class HomeController extends Controller
             ->take(6)
             ->get();
 
+        $realRatingSummary = Testimonial::realRatingSummary();
+
         $transportZones = config('transport.zones', []);
 
         return view('home', compact(
@@ -50,6 +52,7 @@ class HomeController extends Controller
             'featuredPackages',
             'galleries',
             'testimonials',
+            'realRatingSummary',
             'transportZones',
         ));
     }

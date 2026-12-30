@@ -24,6 +24,8 @@ class StoreTestimonialRequest extends FormRequest
         return [
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
             'comment' => ['nullable', 'string', 'max:1000'],
+            'criticism' => ['nullable', 'string', 'max:1000'],
+            'suggestion' => ['nullable', 'string', 'max:1000'],
         ];
     }
 
@@ -35,6 +37,8 @@ class StoreTestimonialRequest extends FormRequest
         return [
             'rating' => 'penilaian',
             'comment' => 'ulasan',
+            'criticism' => 'kritik',
+            'suggestion' => 'saran',
         ];
     }
 
@@ -49,6 +53,8 @@ class StoreTestimonialRequest extends FormRequest
             'rating.min' => 'Penilaian minimal :min bintang.',
             'rating.max' => 'Penilaian maksimal :max bintang.',
             'comment.max' => 'Ulasan maksimal :max karakter.',
+            'criticism.max' => 'Kritik maksimal :max karakter.',
+            'suggestion.max' => 'Saran maksimal :max karakter.',
         ];
     }
 }
