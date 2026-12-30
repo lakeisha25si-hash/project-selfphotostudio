@@ -48,6 +48,9 @@ class ReservationController extends Controller
         if ($search !== '') {
             $reservationsQuery->where(function (Builder $query) use ($search): void {
                 $query->where('code', 'like', '%'.$search.'%')
+                    ->orWhere('customer_name', 'like', '%'.$search.'%')
+                    ->orWhere('customer_email', 'like', '%'.$search.'%')
+                    ->orWhere('customer_phone', 'like', '%'.$search.'%')
                     ->orWhereHas('user', function (Builder $userQuery) use ($search): void {
                         $userQuery->where('name', 'like', '%'.$search.'%')
                             ->orWhere('email', 'like', '%'.$search.'%');

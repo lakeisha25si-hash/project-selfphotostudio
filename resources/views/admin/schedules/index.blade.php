@@ -4,6 +4,8 @@
 @section('heading', 'Kelola Jadwal')
 
 @php
+    use App\Models\Schedule;
+    use Carbon\CarbonInterface;
     use Illuminate\Support\Carbon;
     use Illuminate\Support\Collection;
 
@@ -19,6 +21,135 @@
         $selectedDate,
         false
     );
+
+    $weekStart = $weekStart ?? null;
+    $weekEnd = $weekEnd ?? null;
+    $weekDays = collect($weekDays ?? []);
+    $prevWeekDate = $prevWeekDate ?? null;
+    $nextWeekDate = $nextWeekDate ?? null;
+    $weeklyTimeSlots = collect($weeklyTimeSlots ?? []);
+    $weeklyMatrix = $weeklyMatrix ?? [];
+
+    $formatWeekDate = static function (mixed $date): string {
+        if ($date instanceof CarbonInterface) {
+            return $date->translatedFormat('d M Y');
+        }
+
+        if (filled($date)) {
+            return rescue(
+                fn () => Carbon::parse((string) $date)->translatedFormat('d M Y'),
+                (string) $date,
+                false
+            );
+        }
+
+        return '-';
+    };
+
+    $resolveDayMeta = static function (mixed $day) use ($todayDate, $selectedDate): array {
+        if (is_array($day)) {
+            $rawDate = $day['date'] ?? '';
+            $carbon = $rawDate instanceof CarbonInterface
+                ? $rawDate
+                : rescue(fn () => Carbon::parse((string) $rawDate), null, false);
+            $dateString = $carbon ? $carbon->toDateString() : (string) $rawDate;
+
+            return [
+                'date' => $dateString,
+                'label' => $day['label'] ?? ($carbon ? $carbon->translatedFormat('D') : $dateString),
+                'short_date' => $day['short_date'] ?? ($carbon ? $carbon->format('d/m') : ''),
+                'is_today' => (bool) ($day['is_today'] ?? ($dateString === $todayDate)),
+                'is_selected' => $dateString === $selectedDate,
+            ];
+        }
+
+        $carbon = $day instanceof CarbonInterface
+            ? $day
+            : rescue(fn () => Carbon::parse((string) $day), null, false);
+        $dateString = $carbon ? $carbon->toDateString() : (string) $day;
+
+        return [
+            'date' => $dateString,
+            'label' => $carbon ? $carbon->translatedFormat('D') : $dateString,
+            'short_date' => $carbon ? $carbon->format('d/m') : '',
+            'is_today' => $dateString === $todayDate,
+            'is_selected' => $dateString === $selectedDate,
+        ];
+    };
+
+    $resolveCellItems = static function (mixed $cell): array {
+        if ($cell === null || $cell === false) {
+            return [];
+        }
+
+        if ($cell instanceof Schedule) {
+            $isBooked = (bool) $cell->activeReservation;
+            if ($isBooked) {
+                return [['label' => 'Dipesan', 'class' => 'border-info-ink/20 bg-info-soft text-info-ink']];
+            }
+
+            if ($cell->is_available) {
+                return [['label' => 'Tersedia', 'class' => 'border-ok-ink/20 bg-ok-soft text-ok-ink']];
+            }
+
+            return [['label' => 'Tutup', 'class' => 'border-cream-deep bg-cream-deep/80 text-ink-soft']];
+        }
+
+        if ($cell instanceof Collection || (is_array($cell) && array_is_list($cell))) {
+            $items = [];
+            foreach ($cell as $entry) {
+                if ($entry instanceof Schedule) {
+                    $isBooked = (bool) $entry->activeReservation;
+                    $items[] = [
+                        'label' => $isBooked ? 'Dipesan' : ($entry->is_available ? 'Tersedia' : 'Tutup'),
+                        'class' => $isBooked
+                            ? 'border-info-ink/20 bg-info-soft text-info-ink'
+                            : ($entry->is_available
+                                ? 'border-ok-ink/20 bg-ok-soft text-ok-ink'
+                                : 'border-cream-deep bg-cream-deep/80 text-ink-soft'),
+                        'title' => $entry->service?->name,
+                    ];
+                } elseif (is_array($entry)) {
+                    $status = (string) ($entry['status'] ?? '');
+                    $isBooked = $status === 'booked' || $status === 'dipesan' || (bool) ($entry['is_booked'] ?? false);
+                    $isAvailable = $status === 'available' || $status === 'tersedia' || (bool) ($entry['is_available'] ?? false);
+                    $items[] = [
+                        'label' => (string) ($entry['label'] ?? ($isBooked ? 'Dipesan' : ($isAvailable ? 'Tersedia' : 'Tutup'))),
+                        'class' => $isBooked
+                            ? 'border-info-ink/20 bg-info-soft text-info-ink'
+                            : ($isAvailable
+                                ? 'border-ok-ink/20 bg-ok-soft text-ok-ink'
+                                : 'border-cream-deep bg-cream-deep/80 text-ink-soft'),
+                        'title' => $entry['service_name'] ?? null,
+                    ];
+                }
+            }
+
+            return $items;
+        }
+
+        if (is_array($cell)) {
+            $status = (string) ($cell['status'] ?? '');
+            $isBooked = $status === 'booked' || $status === 'dipesan' || (bool) ($cell['is_booked'] ?? false);
+            $isAvailable = $status === 'available' || $status === 'tersedia' || (bool) ($cell['is_available'] ?? false);
+
+            return [[
+                'label' => (string) ($cell['label'] ?? ($isBooked ? 'Dipesan' : ($isAvailable ? 'Tersedia' : 'Tutup'))),
+                'class' => $isBooked
+                    ? 'border-info-ink/20 bg-info-soft text-info-ink'
+                    : ($isAvailable
+                        ? 'border-ok-ink/20 bg-ok-soft text-ok-ink'
+                        : 'border-cream-deep bg-cream-deep/80 text-ink-soft'),
+                'title' => $cell['service_name'] ?? null,
+            ]];
+        }
+
+        return [];
+    };
+
+    $weekRangeLabel = ($weekStart || $weekEnd)
+        ? $formatWeekDate($weekStart).' — '.$formatWeekDate($weekEnd)
+        : null;
 @endphp
 
 @section('content')
@@ -137,6 +268,135 @@
             </x-card>
         </section>
 
+        {{-- Matriks Jadwal Mingguan (Sen–Min) --}}
+        @if ($weekDays->isNotEmpty())
+            <section aria-labelledby="weekly-matrix-heading">
+                <x-card class="space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-cream-deep pb-4">
+                        <div>
+                            <h2 id="weekly-matrix-heading" class="text-sub font-bold text-ink">
+                                Matriks Jadwal Mingguan (Sen&ndash;Min)
+                            </h2>
+                            @if ($weekRangeLabel)
+                                <p class="mt-0.5 text-sm font-semibold text-sage-deep">{{ $weekRangeLabel }}</p>
+                            @endif
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if ($prevWeekDate)
+                                <a
+                                    href="{{ route('admin.schedules.index', array_filter(['date' => $prevWeekDate, 'service' => $selectedServiceValue], fn ($value) => filled($value))) }}"
+                                    class="btn btn-secondary btn-sm"
+                                >
+                                    &larr; Minggu sebelumnya
+                                </a>
+                            @endif
+                            @if ($nextWeekDate)
+                                <a
+                                    href="{{ route('admin.schedules.index', array_filter(['date' => $nextWeekDate, 'service' => $selectedServiceValue], fn ($value) => filled($value))) }}"
+                                    class="btn btn-secondary btn-sm"
+                                >
+                                    Minggu berikutnya &rarr;
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-ink-soft">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="size-2.5 rounded-full border border-ok-ink/30 bg-ok-soft" aria-hidden="true"></span>
+                            Tersedia
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="size-2.5 rounded-full border border-info-ink/30 bg-info-soft" aria-hidden="true"></span>
+                            Dipesan
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="size-2.5 rounded-full border border-cream-deep bg-cream-deep" aria-hidden="true"></span>
+                            Tutup
+                        </span>
+                        <span class="text-ink-soft/80">&bull; Klik chip untuk membuka slot hari tersebut.</span>
+                    </div>
+
+                    @if ($weeklyTimeSlots->isEmpty())
+                        <div class="rounded-xl border border-dashed border-cream-deep bg-cream px-4 py-8 text-center text-sm text-ink-soft">
+                            Belum ada slot jadwal pada rentang minggu ini.
+                        </div>
+                    @else
+                        @php
+                            $resolvedWeekDays = $weekDays->map(fn ($day) => $resolveDayMeta($day));
+                        @endphp
+                        <div class="overflow-x-auto rounded-xl border border-cream-deep bg-paper">
+                            <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+                                <caption class="sr-only">Matriks status jadwal sesi mingguan Senin sampai Minggu</caption>
+                                <thead class="border-b-2 border-cream-deep bg-cream text-ink">
+                                    <tr>
+                                        <th scope="col" class="sticky left-0 z-10 whitespace-nowrap bg-cream px-3 py-3 font-bold uppercase tracking-wider text-sage-deep">
+                                            Jam
+                                        </th>
+                                        @foreach ($resolvedWeekDays as $dayMeta)
+                                            <th
+                                                scope="col"
+                                                class="min-w-[96px] px-2 py-2.5 text-center {{ $dayMeta['is_selected'] ? 'bg-sage-soft/60 text-accent-deep' : '' }}"
+                                            >
+                                                <a
+                                                    href="{{ route('admin.schedules.index', array_filter(['date' => $dayMeta['date'], 'service' => $selectedServiceValue], fn ($value) => filled($value))) }}"
+                                                    class="block rounded-lg px-1 py-0.5 hover:bg-sage-soft/60"
+                                                >
+                                                    <span class="block font-bold uppercase">{{ $dayMeta['label'] }}</span>
+                                                    <span class="block font-normal {{ $dayMeta['is_today'] ? 'font-bold text-accent-deep' : 'text-ink-soft' }}">
+                                                        {{ $dayMeta['short_date'] }}
+                                                    </span>
+                                                </a>
+                                            </th>
+                                        @endforeach
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-cream-deep bg-white">
+                                    @foreach ($weeklyTimeSlots as $timeSlot)
+                                        <tr>
+                                            <th scope="row" class="sticky left-0 z-10 whitespace-nowrap border-r border-cream-deep bg-paper px-3 py-2.5 font-mono font-bold text-ink">
+                                                {{ $timeSlot }}
+                                            </th>
+                                            @foreach ($resolvedWeekDays as $dayMeta)
+                                                @php
+                                                    $cellData = $weeklyMatrix[$timeSlot][$dayMeta['date']]
+                                                        ?? $weeklyMatrix[$dayMeta['date']][$timeSlot]
+                                                        ?? null;
+                                                    $cellItems = $resolveCellItems($cellData);
+                                                    $dayUrl = route('admin.schedules.index', array_filter([
+                                                        'date' => $dayMeta['date'],
+                                                        'service' => $selectedServiceValue,
+                                                    ], fn ($value) => filled($value)));
+                                                @endphp
+                                                <td class="px-2 py-2 text-center align-middle {{ $dayMeta['is_selected'] ? 'bg-sage-soft/20' : '' }}">
+                                                    @if (empty($cellItems))
+                                                        <span class="text-ink-soft/40">&mdash;</span>
+                                                    @else
+                                                        <div class="flex flex-col items-center gap-1">
+                                                            @foreach ($cellItems as $item)
+                                                                <a
+                                                                    href="{{ $dayUrl }}"
+                                                                    @if (! empty($item['title'])) title="{{ $item['title'] }}" @endif
+                                                                    class="inline-flex w-full max-w-[92px] items-center justify-center rounded-full border px-2 py-1 text-[11px] font-bold leading-none transition hover:opacity-85 {{ $item['class'] }}"
+                                                                >
+                                                                    {{ $item['label'] }}
+                                                                </a>
+                                                            @endforeach
+                                                        </div>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </x-card>
+            </section>
+        @endif
+
         {{-- Bar Filter Jadwal --}}
         <section class="space-y-6" aria-labelledby="schedule-list-heading">
             <div class="card flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -248,7 +508,12 @@
 
                                 @if ($isBooked)
                                     <div class="rounded-xl border border-info-ink/20 bg-info-soft/60 px-3 py-2.5 text-xs text-info-ink">
-                                        <p class="font-bold">Pemesan: {{ $activeReservation->user?->name ?? 'Pelanggan' }}</p>
+                                        <p class="flex flex-wrap items-center gap-1.5 font-bold">
+                                            <span>Pemesan: {{ $activeReservation->displayCustomerName() }}</span>
+                                            @if ($activeReservation->isGuestBooking())
+                                                <span class="badge badge-neutral text-[10px] px-2 py-0.5">Tamu</span>
+                                            @endif
+                                        </p>
                                         <p class="mt-0.5 font-mono font-semibold">Kode: {{ $activeReservation->code }}</p>
                                     </div>
                                 @elseif ($reservationsCount > 0)

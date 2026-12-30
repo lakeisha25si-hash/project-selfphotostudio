@@ -11,7 +11,8 @@
     $paymentMethods = $paymentMethods ?? PaymentMethod::cases();
     $selectedPackageId = old('package_id', $selectedPackageId ?? null);
     $selectedDate = old('date', $selectedDate ?? today()->toDateString());
-    $initialSlots = $initialSlots ?? collect();
+    $initialSlotsCollection = collect($initialAllSlots ?? $initialSlots ?? []);
+    $isGuest = ! auth()->check();
 
     $selectedPackage = $services
         ->flatMap(fn ($service) => $service->packages)
@@ -92,6 +93,33 @@
                             </p>
                         </div>
 
+                        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter jenis layanan">
+                            <button
+                                type="button"
+                                data-service-filter="all"
+                                aria-pressed="true"
+                                class="btn btn-sm btn-dark"
+                            >
+                                Semua
+                            </button>
+                            <button
+                                type="button"
+                                data-service-filter="studio"
+                                aria-pressed="false"
+                                class="btn btn-sm btn-secondary"
+                            >
+                                Sesi di Studio
+                            </button>
+                            <button
+                                type="button"
+                                data-service-filter="on_demand"
+                                aria-pressed="false"
+                                class="btn btn-sm btn-secondary"
+                            >
+                                On-Demand ke Rumah
+                            </button>
+                        </div>
+
                         <div class="space-y-8">
                             @foreach ($services as $service)
                                 @php
@@ -99,7 +127,7 @@
                                     $activePackages = $service->packages->filter(fn ($pkg) => $pkg->is_active ?? true);
                                 @endphp
 
-                                <div class="space-y-4">
+                                <div class="space-y-4" data-service-group="{{ $service->type->value }}">
                                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cream-deep pb-3">
                                         <div>
                                             <h3 class="text-sub font-bold text-ink">{{ $service->name }}</h3>
@@ -239,28 +267,75 @@
                             </p>
 
                             <div id="slots-container" class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-                                @foreach ($initialSlots as $slot)
-                                    <label
-                                        for="schedule-{{ $slot->id }}"
-                                        class="flex cursor-pointer items-center gap-2.5 rounded-xl border-2 border-cream-deep bg-white px-4 py-3 text-sm font-semibold text-ink transition hover:border-sage-deep has-[:checked]:border-accent has-[:checked]:bg-accent-soft/20"
-                                    >
-                                        <input
-                                            id="schedule-{{ $slot->id }}"
-                                            type="radio"
-                                            name="schedule_id"
-                                            value="{{ $slot->id }}"
-                                            class="size-4 shrink-0 accent-accent"
-                                            @checked((int) old('schedule_id') === $slot->id)
-                                            required
+                                @foreach ($initialSlotsCollection as $slot)
+                                    @if (is_array($slot) && array_key_exists('selectable', $slot))
+                                        @php
+                                            $slotId = $slot['id'] ?? '';
+                                            $slotTimeRange = $slot['time_range']
+                                                ?? (isset($slot['start_time'], $slot['end_time'])
+                                                    ? substr((string) $slot['start_time'], 0, 5).' - '.substr((string) $slot['end_time'], 0, 5)
+                                                    : '');
+                                            $isSelectable = (bool) ($slot['selectable'] ?? false);
+                                            $isBooked = (bool) ($slot['is_booked'] ?? false);
+                                            $isAvailable = (bool) ($slot['is_available'] ?? true);
+                                            $isPast = (bool) ($slot['is_past'] ?? false);
+                                            $unavailableLabel = $isBooked
+                                                ? 'Penuh'
+                                                : (! $isAvailable
+                                                    ? 'Tutup'
+                                                    : ($isPast ? 'Lewat' : 'Tidak tersedia'));
+                                        @endphp
+
+                                        @if ($isSelectable)
+                                            <label
+                                                for="schedule-{{ $slotId }}"
+                                                class="flex cursor-pointer items-center gap-2.5 rounded-xl border-2 border-cream-deep bg-white px-4 py-3 text-sm font-semibold text-ink transition hover:border-sage-deep has-[:checked]:border-accent has-[:checked]:bg-accent-soft/20"
+                                            >
+                                                <input
+                                                    id="schedule-{{ $slotId }}"
+                                                    type="radio"
+                                                    name="schedule_id"
+                                                    value="{{ $slotId }}"
+                                                    class="size-4 shrink-0 accent-accent"
+                                                    @checked((int) old('schedule_id') === (int) $slotId)
+                                                    required
+                                                >
+                                                <span>{{ $slotTimeRange }}</span>
+                                            </label>
+                                        @else
+                                            <div
+                                                aria-disabled="true"
+                                                class="flex cursor-not-allowed items-center justify-between gap-2 rounded-xl border-2 border-cream-deep bg-cream px-4 py-3 text-sm font-semibold text-ink-soft opacity-55"
+                                            >
+                                                <span class="line-through">{{ $slotTimeRange }}</span>
+                                                <span class="rounded-full bg-cream-deep px-2 py-0.5 text-[11px] font-bold text-ink-soft">
+                                                    {{ $unavailableLabel }}
+                                                </span>
+                                            </div>
+                                        @endif
+                                    @else
+                                        <label
+                                            for="schedule-{{ $slot->id }}"
+                                            class="flex cursor-pointer items-center gap-2.5 rounded-xl border-2 border-cream-deep bg-white px-4 py-3 text-sm font-semibold text-ink transition hover:border-sage-deep has-[:checked]:border-accent has-[:checked]:bg-accent-soft/20"
                                         >
-                                        <span>{{ $slot->time_range }}</span>
-                                    </label>
+                                            <input
+                                                id="schedule-{{ $slot->id }}"
+                                                type="radio"
+                                                name="schedule_id"
+                                                value="{{ $slot->id }}"
+                                                class="size-4 shrink-0 accent-accent"
+                                                @checked((int) old('schedule_id') === $slot->id)
+                                                required
+                                            >
+                                            <span>{{ $slot->time_range }}</span>
+                                        </label>
+                                    @endif
                                 @endforeach
                             </div>
 
                             <p
                                 id="slots-empty"
-                                class="{{ $initialSlots->isEmpty() ? '' : 'hidden' }} rounded-xl border border-cream-deep bg-cream px-4 py-3 text-sm text-ink-soft"
+                                class="{{ $initialSlotsCollection->isEmpty() ? '' : 'hidden' }} rounded-xl border border-cream-deep bg-cream px-4 py-3 text-sm text-ink-soft"
                                 role="status"
                                 aria-live="polite"
                             >
@@ -275,6 +350,83 @@
                                 <p class="field-error" role="alert">{{ $message }}</p>
                             @enderror
                         </fieldset>
+                    </section>
+
+                    {{-- Bagian Data Pemesan --}}
+                    <section class="card space-y-5" aria-labelledby="heading-data-pemesan">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Data Pemesan</p>
+                            <h2 id="heading-data-pemesan" class="mt-1 text-heading font-bold text-ink">
+                                Informasi Pemesan
+                            </h2>
+                            <p class="mt-1 text-sm italic text-ink-soft">
+                                Tidak perlu membuat akun. Simpan kode booking untuk melacak status reservasi kapan saja.
+                            </p>
+                            @guest
+                                <p class="mt-1.5 text-xs text-ink-soft">
+                                    Ingin menyimpan seluruh riwayat reservasi di akun?
+                                    <a
+                                        href="{{ route('login') }}"
+                                        class="font-bold text-sage-deep underline decoration-2 underline-offset-4 hover:text-ink"
+                                    >
+                                        Masuk ke akun
+                                    </a>
+                                </p>
+                            @endguest
+                        </div>
+
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="field sm:col-span-2">
+                                <label for="customer-name" class="field-label">Nama lengkap</label>
+                                <input
+                                    id="customer-name"
+                                    type="text"
+                                    name="customer_name"
+                                    value="{{ old('customer_name', auth()->user()?->name) }}"
+                                    autocomplete="name"
+                                    placeholder="Masukkan nama lengkap pemesan"
+                                    class="field-input @error('customer_name') field-input-error @enderror"
+                                    @required($isGuest)
+                                >
+                                @error('customer_name')
+                                    <p class="field-error" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="field">
+                                <label for="customer-email" class="field-label">Email</label>
+                                <input
+                                    id="customer-email"
+                                    type="email"
+                                    name="customer_email"
+                                    value="{{ old('customer_email', auth()->user()?->email) }}"
+                                    autocomplete="email"
+                                    placeholder="nama@email.com"
+                                    class="field-input @error('customer_email') field-input-error @enderror"
+                                    @required($isGuest)
+                                >
+                                @error('customer_email')
+                                    <p class="field-error" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="field">
+                                <label for="customer-phone" class="field-label">Nomor WhatsApp</label>
+                                <input
+                                    id="customer-phone"
+                                    type="tel"
+                                    name="customer_phone"
+                                    value="{{ old('customer_phone', auth()->user()?->phone) }}"
+                                    autocomplete="tel"
+                                    placeholder="08xxxxxxxxxx"
+                                    class="field-input @error('customer_phone') field-input-error @enderror"
+                                    @required($isGuest)
+                                >
+                                @error('customer_phone')
+                                    <p class="field-error" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
                     </section>
 
                     {{-- Bagian 3: Lokasi On-Demand --}}

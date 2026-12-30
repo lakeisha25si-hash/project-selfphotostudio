@@ -21,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -86,6 +87,10 @@ class ReservationController extends Controller
             ? $service->availableSchedulesFor($initialService->id, $selectedDate)
             : collect();
 
+        $initialAllSlots = $initialService !== null
+            ? $service->schedulesForDateWithStatus($initialService->id, $selectedDate)
+            : collect();
+
         return view('reservations.create', compact(
             'services',
             'transportZones',
@@ -93,6 +98,7 @@ class ReservationController extends Controller
             'selectedPackageId',
             'selectedDate',
             'initialSlots',
+            'initialAllSlots',
         ));
     }
 
@@ -116,13 +122,22 @@ class ReservationController extends Controller
             ])
             ->values();
 
+        if ($request->boolean('include_unavailable')) {
+            return response()->json([
+                'slots' => $slots,
+                'all_slots' => $service
+                    ->schedulesForDateWithStatus((int) $validated['service_id'], $validated['date'])
+                    ->values(),
+            ]);
+        }
+
         return response()->json([
             'slots' => $slots,
         ]);
     }
 
     /**
-     * Simpan reservasi baru dari formulir pelanggan.
+     * Simpan reservasi baru dari formulir pelanggan atau tamu tanpa login.
      */
     public function store(StoreReservationRequest $request, ReservationService $service): RedirectResponse
     {
@@ -138,9 +153,124 @@ class ReservationController extends Controller
                 ->with('error', $e->getMessage());
         }
 
+        if ($request->user() === null) {
+            $token = $reservation->ensureTrackingToken();
+
+            return redirect()
+                ->route('reservations.track.show', ['token' => $token])
+                ->with(
+                    'success',
+                    'Reservasi '.$reservation->code.' berhasil dibuat. Simpan kode booking ini untuk melacak status reservasi Anda.',
+                );
+        }
+
         return redirect()
             ->route('reservations.index')
             ->with('success', 'Reservasi '.$reservation->code.' berhasil dibuat. Menunggu konfirmasi admin.');
+    }
+
+    /**
+     * Tampilkan formulir pelacakan reservasi publik menggunakan kode booking dan kontak.
+     */
+    public function showTrackForm(): View
+    {
+        return view('reservations.track');
+    }
+
+    /**
+     * Verifikasi kode booking dan kontak (email atau telepon) lalu arahkan ke halaman pelacakan.
+     */
+    public function lookupTrack(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:30'],
+            'contact' => ['required', 'string', 'max:150'],
+        ], [
+            'code.required' => 'Kode booking wajib diisi.',
+            'code.max' => 'Kode booking maksimal :max karakter.',
+            'contact.required' => 'Email atau nomor telepon wajib diisi.',
+            'contact.max' => 'Email atau nomor telepon maksimal :max karakter.',
+        ]);
+
+        $code = strtoupper(trim($validated['code']));
+        $contact = trim($validated['contact']);
+
+        $reservation = Reservation::query()
+            ->with('user')
+            ->where('code', $code)
+            ->first();
+
+        if ($reservation === null || ! $this->matchesReservationContact($reservation, $contact)) {
+            return back()
+                ->withInput()
+                ->with('error', 'Kode booking atau kontak tidak cocok. Periksa kembali data Anda.');
+        }
+
+        $token = $reservation->ensureTrackingToken();
+
+        return redirect()->route('reservations.track.show', ['token' => $token]);
+    }
+
+    /**
+     * Tampilkan detail reservasi publik berdasarkan token pelacakan unik.
+     */
+    public function showTracked(string $token): View
+    {
+        $reservation = Reservation::query()
+            ->where('tracking_token', $token)
+            ->with([
+                'user',
+                'package.service',
+                'schedule',
+                'location',
+                'payments' => fn ($q) => $q->latest('id'),
+            ])
+            ->firstOrFail();
+
+        $paymentMethods = PaymentMethod::cases();
+
+        return view('reservations.track-show', compact('reservation', 'paymentMethods'));
+    }
+
+    /**
+     * Unggah atau unggah ulang bukti pembayaran dari halaman pelacakan publik berbasis token.
+     */
+    public function storeTrackedPaymentProof(
+        Request $request,
+        string $token,
+        ReservationService $service,
+    ): RedirectResponse {
+        $reservation = Reservation::query()
+            ->where('tracking_token', $token)
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            'payment_method' => ['required', 'string', Rule::enum(PaymentMethod::class)],
+            'proof_file' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ], [
+            'payment_method.required' => 'Silakan pilih metode pembayaran.',
+            'payment_method.enum' => 'Metode pembayaran yang dipilih tidak valid.',
+            'proof_file.required' => 'Silakan pilih berkas bukti pembayaran terlebih dahulu.',
+            'proof_file.file' => 'Bukti pembayaran harus berupa berkas yang valid.',
+            'proof_file.mimes' => 'Bukti pembayaran harus berupa gambar JPG, JPEG, atau PNG.',
+            'proof_file.max' => 'Ukuran bukti pembayaran maksimal 2 MB.',
+        ]);
+
+        if ($reservation->status === ReservationStatus::Cancelled) {
+            return back()->with('error', 'Reservasi yang sudah dibatalkan tidak dapat diunggah bukti pembayarannya.');
+        }
+
+        if ($reservation->payments()->where('status', PaymentStatus::Paid->value)->exists()) {
+            return back()->with('error', 'Pembayaran untuk reservasi ini sudah lunas.');
+        }
+
+        $service->uploadPaymentProof(
+            $reservation,
+            PaymentMethod::from($validated['payment_method']),
+            $request->file('proof_file'),
+        );
+
+        return back()->with('success', 'Bukti pembayaran berhasil diunggah. Menunggu verifikasi admin.');
     }
 
     /**
@@ -217,6 +347,49 @@ class ReservationController extends Controller
         ]);
 
         return back()->with('success', 'Terima kasih! Ulasan Anda berhasil dikirim dan menunggu moderasi admin.');
+    }
+
+    /**
+     * Periksa apakah kontak yang dimasukkan cocok dengan email atau nomor telepon reservasi.
+     */
+    private function matchesReservationContact(Reservation $reservation, string $contact): bool
+    {
+        $normalizedEmail = mb_strtolower(trim($contact));
+        $reservationEmail = $reservation->displayCustomerEmail();
+
+        if (str_contains($contact, '@')) {
+            return $reservationEmail !== null
+                && mb_strtolower(trim($reservationEmail)) === $normalizedEmail;
+        }
+
+        $contactPhone = $this->normalizePhoneDigits($contact);
+        $reservationPhone = $this->normalizePhoneDigits($reservation->displayCustomerPhone());
+
+        return $contactPhone !== null
+            && $reservationPhone !== null
+            && $contactPhone === $reservationPhone;
+    }
+
+    /**
+     * Normalisasi nomor telepon ke digit saja dengan awalan 62 diubah menjadi 0 (minimal 8 digit).
+     */
+    private function normalizePhoneDigits(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $value) ?? '';
+
+        if (strlen($digits) < 8) {
+            return null;
+        }
+
+        if (str_starts_with($digits, '62')) {
+            return '0'.substr($digits, 2);
+        }
+
+        return $digits;
     }
 
     /**

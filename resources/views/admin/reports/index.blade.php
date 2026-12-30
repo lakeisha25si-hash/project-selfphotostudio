@@ -177,9 +177,17 @@
                                         </td>
 
                                         <td class="px-5 py-4 align-top">
-                                            <p class="font-semibold text-ink">{{ $row->user?->name ?? 'Pelanggan' }}</p>
-                                            @if (filled($row->user?->email))
-                                                <p class="text-xs text-ink-soft">{{ $row->user->email }}</p>
+                                            @php
+                                                $rowCustomerEmail = $row->displayCustomerEmail();
+                                            @endphp
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <p class="font-semibold text-ink">{{ $row->displayCustomerName() }}</p>
+                                                @if ($row->isGuestBooking())
+                                                    <span class="badge badge-neutral text-[10px] px-2 py-0.5">Tamu</span>
+                                                @endif
+                                            </div>
+                                            @if (filled($rowCustomerEmail))
+                                                <p class="text-xs text-ink-soft">{{ $rowCustomerEmail }}</p>
                                             @endif
                                         </td>
 

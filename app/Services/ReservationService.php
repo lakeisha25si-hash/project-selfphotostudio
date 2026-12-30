@@ -17,6 +17,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -49,13 +50,57 @@ class ReservationService
     }
 
     /**
+     * Ambil seluruh slot jadwal pada layanan dan tanggal tertentu beserta status ketersediaannya.
+     *
+     * @return Collection<int, array{
+     *     id: int,
+     *     time_range: string,
+     *     start_time: string,
+     *     end_time: string,
+     *     is_available: bool,
+     *     is_booked: bool,
+     *     is_past: bool,
+     *     selectable: bool,
+     * }>
+     */
+    public function schedulesForDateWithStatus(int $serviceId, string $date): Collection
+    {
+        $today = today()->toDateString();
+        $nowTime = now()->format('H:i:s');
+
+        return Schedule::query()
+            ->where('service_id', $serviceId)
+            ->whereDate('date', $date)
+            ->with('activeReservation')
+            ->orderBy('start_time')
+            ->get()
+            ->map(function (Schedule $schedule) use ($date, $today, $nowTime): array {
+                $isPast = $date < $today || ($date === $today && $schedule->start_time <= $nowTime);
+                $isBooked = $schedule->activeReservation !== null;
+                $isAvailable = (bool) $schedule->is_available;
+                $selectable = ! $isPast && ! $isBooked && $isAvailable;
+
+                return [
+                    'id' => $schedule->id,
+                    'time_range' => $schedule->time_range,
+                    'start_time' => substr($schedule->start_time, 0, 5),
+                    'end_time' => substr($schedule->end_time, 0, 5),
+                    'is_available' => $isAvailable,
+                    'is_booked' => $isBooked,
+                    'is_past' => $isPast,
+                    'selectable' => $selectable,
+                ];
+            });
+    }
+
+    /**
      * Buat reservasi baru beserta lokasi (jika On-Demand) dan catatan pembayaran awal secara atomik.
      *
      * @param  array<string, mixed>  $validated
      *
      * @throws DomainException
      */
-    public function createReservation(User $user, array $validated, ?UploadedFile $proofFile): Reservation
+    public function createReservation(?User $user, array $validated, ?UploadedFile $proofFile): Reservation
     {
         $proofPath = null;
 
@@ -105,7 +150,17 @@ class ReservationService
 
                 $reservation = Reservation::query()->create([
                     'code' => $this->generateUniqueCode(),
-                    'user_id' => $user->id,
+                    'tracking_token' => $this->generateUniqueTrackingToken(),
+                    'user_id' => $user?->id,
+                    'customer_name' => filled($validated['customer_name'] ?? null)
+                        ? trim((string) $validated['customer_name'])
+                        : $user?->name,
+                    'customer_email' => filled($validated['customer_email'] ?? null)
+                        ? trim((string) $validated['customer_email'])
+                        : $user?->email,
+                    'customer_phone' => filled($validated['customer_phone'] ?? null)
+                        ? trim((string) $validated['customer_phone'])
+                        : $user?->phone,
                     'package_id' => $package->id,
                     'schedule_id' => $schedule->id,
                     'total_price' => $totalPrice,
@@ -188,5 +243,19 @@ class ReservationService
         }
 
         throw new RuntimeException('Gagal membuat kode reservasi unik.');
+    }
+
+    /**
+     * Buat token pelacakan unik sepanjang 40 karakter.
+     */
+    private function generateUniqueTrackingToken(): string
+    {
+        $token = Str::random(40);
+
+        while (Reservation::query()->where('tracking_token', $token)->exists()) {
+            $token = Str::random(40);
+        }
+
+        return $token;
     }
 }
