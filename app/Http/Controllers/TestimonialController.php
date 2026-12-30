@@ -55,8 +55,11 @@ class TestimonialController extends Controller
             'is_dummy' => false,
         ]);
 
-        return redirect()
-            ->route('testimonials.index')
+        $redirectUrl = $request->input('return_to') === 'home'
+            ? route('home').'#testimoni'
+            : route('testimonials.index');
+
+        return redirect($redirectUrl)
             ->with('success', 'Terima kasih! Masukan Anda telah diterima dan menunggu moderasi admin sebelum ditampilkan.');
     }
 }

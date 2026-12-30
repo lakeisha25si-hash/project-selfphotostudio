@@ -56,58 +56,82 @@
 @endphp
 
 @section('content')
-    {{-- 1. Hero --}}
-    <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 md:py-20">
-        <div class="reveal">
-            <p class="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-petal/70 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-ink">
-                Self photo studio &bull; Tanpa fotografer
-            </p>
-
-            <h1 class="mt-5 text-4xl font-bold text-ink sm:text-title lg:text-display">
-                Atur pose sendiri. Foto sendiri. Tanpa antre balasan admin.
-            </h1>
-
-            <p class="mt-5 max-w-lg text-base text-ink-soft sm:text-lg">
-                {{ $brandName ?? config('app.name') }} adalah layanan self photo murni &mdash; bukan jasa fotografer. Pegang remote shutter di ruang studio privat atau minta tim kami memasang peralatan lengkap langsung di rumahmu.
-            </p>
-
-            <div class="mt-8 flex flex-wrap items-center gap-3">
-                <x-button :href="$bookingUrl" variant="primary">Pesan sesi</x-button>
-                <x-button :href="route('services.index')" variant="secondary">Lihat layanan</x-button>
-            </div>
-
-            <div class="mt-8 flex flex-wrap gap-6 border-t-2 border-cream-deep pt-6 text-sm text-ink-soft">
-                <div>
-                    <p class="font-display text-xl font-bold text-ink">100% Privat</p>
-                    <p>Ruang tertutup, kendali tombol di tanganmu.</p>
-                </div>
-                <div>
-                    <p class="font-display text-xl font-bold text-ink">2 Mode Sesi</p>
-                    <p>Studio Session &amp; On-Demand ke rumah.</p>
-                </div>
-            </div>
+    {{-- 1. Hero Full-Bleed Slideshow Bergerak --}}
+    @php
+        $heroSlides = [
+            [
+                'src' => $resolveSlotUrl('hero_primary'),
+                'alt' => $resolveSlotAlt('hero_primary', 'Ruang self photo studio dengan dua softbox dan kursi berlatar bersih'),
+                'slot' => 'hero_primary',
+            ],
+            [
+                'src' => asset('images/demo/friends-1.jpg'),
+                'alt' => 'Sahabat tersenyum ceria saat mengabadikan momen swafoto bersama',
+                'slot' => null,
+            ],
+            [
+                'src' => asset('images/demo/couple-1.jpg'),
+                'alt' => 'Momen pasangan di ruang self photo studio bernuansa hangat',
+                'slot' => null,
+            ],
+            [
+                'src' => asset('images/demo/family-2.jpg'),
+                'alt' => 'Keluarga tersenyum hangat berfoto bersama di ruang tamu rumah',
+                'slot' => null,
+            ],
+        ];
+    @endphp
+    <section class="relative isolate flex min-h-[76vh] items-center overflow-hidden border-b-2 border-ink bg-ink sm:min-h-[82vh]">
+        <div class="hero-slideshow" aria-hidden="true">
+            @foreach ($heroSlides as $slide)
+                @if ($slide['slot'] === 'hero_primary')
+                    <!-- IMAGE SLOT: hero_primary | Posisi: Hero slideshow latar utama | Rasio: 16:9 | Sumber: config('assets.slots.hero_primary') -->
+                @endif
+                @if ($slide['src'])
+                    <img
+                        src="{{ $slide['src'] }}"
+                        alt="{{ $slide['alt'] }}"
+                        class="hero-slide"
+                        loading="{{ $loop->first ? 'eager' : 'lazy' }}"
+                        decoding="async"
+                    >
+                @endif
+            @endforeach
         </div>
 
-        <div class="reveal grid grid-cols-2 gap-4 sm:gap-6">
-            <!-- IMAGE SLOT: hero_primary | Posisi: Hero kolase kiri | Rasio: 4:5 | Sumber: config('assets.slots.hero_primary') -->
-            <x-photo
-                :src="$resolveSlotUrl('hero_primary')"
-                :alt="$resolveSlotAlt('hero_primary', 'Pelanggan berfoto santai di ruang self photo studio menggunakan remote shutter')"
-                tone="sage"
-                ratio="4 / 5"
-                data-parallax="12"
-                class="rounded-card border-2 border-ink shadow-pop"
-            />
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/60 to-ink/35" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ink/65 to-transparent" aria-hidden="true"></div>
 
-            <!-- IMAGE SLOT: hero_secondary | Posisi: Hero kolase kanan | Rasio: 4:5 | Sumber: config('assets.slots.hero_secondary') -->
-            <x-photo
-                :src="$resolveSlotUrl('hero_secondary')"
-                :alt="$resolveSlotAlt('hero_secondary', 'Sesi foto kelompok di depan backdrop minimalis dengan pencahayaan studio')"
-                tone="blush"
-                ratio="4 / 5"
-                data-parallax="-12"
-                class="mt-8 rounded-card border-2 border-ink"
-            />
+        <div class="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+            <div class="reveal max-w-2xl">
+                <p class="inline-flex items-center gap-2 rounded-full border border-cream/30 bg-petal/90 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-ink">
+                    Self photo studio &bull; Tanpa fotografer
+                </p>
+
+                <h1 class="mt-5 text-4xl font-bold text-cream drop-shadow-sm sm:text-title lg:text-display">
+                    Atur pose sendiri. Foto sendiri. Tanpa antre balasan admin.
+                </h1>
+
+                <p class="mt-5 max-w-xl text-base text-cream/90 sm:text-lg">
+                    {{ $brandName ?? config('app.name') }} adalah layanan self photo murni &mdash; bukan jasa fotografer. Pegang remote shutter di ruang studio privat atau minta tim kami memasang peralatan lengkap langsung di rumahmu.
+                </p>
+
+                <div class="mt-8 flex flex-wrap items-center gap-3">
+                    <x-button :href="$bookingUrl" variant="primary">Pesan sesi</x-button>
+                    <x-button :href="route('services.index')" variant="secondary" class="border-cream text-cream hover:bg-cream hover:text-ink">Lihat layanan</x-button>
+                </div>
+
+                <div class="mt-10 flex flex-wrap gap-8 border-t border-cream/25 pt-6 text-sm text-cream/85">
+                    <div>
+                        <p class="font-display text-xl font-bold text-cream">100% Privat</p>
+                        <p>Ruang tertutup, kendali tombol di tanganmu.</p>
+                    </div>
+                    <div>
+                        <p class="font-display text-xl font-bold text-cream">2 Mode Sesi</p>
+                        <p>Studio Session &amp; On-Demand ke rumah.</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -473,10 +497,15 @@
         $realRatingAverage = isset($realRatingSummary['average']) && $realRatingSummary['average'] !== null
             ? (float) $realRatingSummary['average']
             : null;
+        $testimonialFormHasErrors = $errors->hasAny(['author_name', 'author_email', 'rating', 'comment', 'criticism', 'suggestion']);
+        $selectedHomeRating = (int) old('rating', 5);
+        if ($selectedHomeRating < 1 || $selectedHomeRating > 5) {
+            $selectedHomeRating = 5;
+        }
     @endphp
-    <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20" aria-labelledby="heading-testimoni">
-        <div class="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div class="max-w-2xl">
+    <section id="testimoni" class="py-16 md:py-20" aria-labelledby="heading-testimoni">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+            <div class="reveal max-w-2xl">
                 <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Cerita Pelanggan</p>
                 <h2 id="heading-testimoni" class="mt-2 text-heading font-bold text-ink sm:text-title">
                     Pengalaman mereka berfoto di {{ $brandName ?? config('app.name') }}
@@ -491,67 +520,270 @@
                     </p>
                 @endif
             </div>
-
-            <x-button :href="route('testimonials.index')" variant="secondary" size="sm" class="shrink-0">
-                Tulis ulasan &amp; saran
-            </x-button>
         </div>
 
         @if ($testimonials->isEmpty())
-            <x-card class="mt-8 text-center">
-                <p class="font-display text-sub font-bold text-ink">Belum ada testimoni yang ditampilkan</p>
-                <p class="mt-2 text-sm text-ink-soft">Ulasan dari pelanggan setelah menyelesaikan sesi akan muncul di bagian ini.</p>
-            </x-card>
+            <div class="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
+                <x-card class="text-center">
+                    <p class="font-display text-sub font-bold text-ink">Belum ada testimoni yang ditampilkan</p>
+                    <p class="mt-2 text-sm text-ink-soft">Ulasan dari pelanggan setelah menyelesaikan sesi akan muncul di bagian ini.</p>
+                </x-card>
+            </div>
         @else
-            <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                @foreach ($testimonials as $testimonial)
-                    @php
-                        $rating = max(1, min(5, (int) $testimonial->rating));
-                    @endphp
+            <div class="reveal testimonial-marquee-wrap mt-10" aria-label="Ulasan pelanggan berjalan">
+                <div class="testimonial-marquee-track">
+                    <div class="flex shrink-0 items-stretch gap-5 pr-5">
+                        @foreach ($testimonials as $testimonial)
+                            @php
+                                $rating = max(1, min(5, (int) $testimonial->rating));
+                            @endphp
 
-                    <x-card class="reveal flex h-full flex-col">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-1 text-accent" role="img" aria-label="Rating {{ $rating }} dari 5">
-                                @for ($i = 1; $i <= 5; $i++)
-                                    <svg
-                                        class="h-4 w-4 {{ $i <= $rating ? 'fill-current' : 'fill-cream-deep text-cream-deep' }}"
-                                        viewBox="0 0 20 20"
-                                        aria-hidden="true"
-                                    >
-                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 00-.364 1.118l1.287 3.958c.3.921-.755 1.688-1.54 1.118l-3.367-2.447a1 1 0 00-1.175 0l-3.367 2.447c-.784.57-1.838-.197-1.539-1.118l1.286-3.958a1 1 0 00-.364-1.118L2.07 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.28-3.958z" />
-                                    </svg>
-                                @endfor
-                            </div>
+                            <x-card class="flex w-80 shrink-0 flex-col sm:w-96">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1 text-accent" role="img" aria-label="Rating {{ $rating }} dari 5">
+                                        @for ($i = 1; $i <= 5; $i++)
+                                            <svg
+                                                class="h-4 w-4 {{ $i <= $rating ? 'fill-current' : 'fill-cream-deep text-cream-deep' }}"
+                                                viewBox="0 0 20 20"
+                                                aria-hidden="true"
+                                            >
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 00-.364 1.118l1.287 3.958c.3.921-.755 1.688-1.54 1.118l-3.367-2.447a1 1 0 00-1.175 0l-3.367 2.447c-.784.57-1.838-.197-1.539-1.118l1.286-3.958a1 1 0 00-.364-1.118L2.07 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.28-3.958z" />
+                                            </svg>
+                                        @endfor
+                                    </div>
 
-                            @if ($testimonial->is_dummy)
-                                <span class="badge badge-neutral">Contoh Ulasan</span>
-                            @elseif ($testimonial->isFromReservation())
-                                <span class="badge badge-success">Pelanggan Terverifikasi</span>
-                            @else
-                                <span class="badge badge-info">Pengunjung Publik</span>
-                            @endif
-                        </div>
-
-                        <blockquote class="mt-4 flex-1 text-sm text-ink">
-                            &ldquo;{{ $testimonial->comment }}&rdquo;
-                        </blockquote>
-
-                        <div class="mt-5 border-t border-cream-deep pt-4">
-                            <p class="font-display text-sm font-bold text-ink">
-                                {{ $testimonial->displayAuthorName() }}
-                            </p>
-                            @if ($testimonial->reservation?->package)
-                                <p class="text-xs text-ink-soft">
-                                    {{ $testimonial->reservation->package->name }}
-                                    @if ($testimonial->reservation->package->service)
-                                        &bull; {{ $testimonial->reservation->package->service->name }}
+                                    @if ($testimonial->is_dummy)
+                                        <span class="badge badge-neutral">Contoh Ulasan</span>
+                                    @elseif ($testimonial->isFromReservation())
+                                        <span class="badge badge-success">Pelanggan Terverifikasi</span>
+                                    @else
+                                        <span class="badge badge-info">Pengunjung Publik</span>
                                     @endif
-                                </p>
-                            @endif
-                        </div>
-                    </x-card>
-                @endforeach
+                                </div>
+
+                                <blockquote class="mt-4 flex-1 text-sm leading-relaxed text-ink">
+                                    &ldquo;{{ $testimonial->comment }}&rdquo;
+                                </blockquote>
+
+                                <div class="mt-5 border-t border-cream-deep pt-4">
+                                    <p class="font-display text-sm font-bold text-ink">
+                                        {{ $testimonial->displayAuthorName() }}
+                                    </p>
+                                    @if ($testimonial->reservation?->package)
+                                        <p class="text-xs text-ink-soft">
+                                            {{ $testimonial->reservation->package->name }}
+                                            @if ($testimonial->reservation->package->service)
+                                                &bull; {{ $testimonial->reservation->package->service->name }}
+                                            @endif
+                                        </p>
+                                    @endif
+                                </div>
+                            </x-card>
+                        @endforeach
+                    </div>
+
+                    <div class="testimonial-marquee-clone flex shrink-0 items-stretch gap-5 pr-5" aria-hidden="true">
+                        @foreach ($testimonials as $testimonial)
+                            @php
+                                $rating = max(1, min(5, (int) $testimonial->rating));
+                            @endphp
+
+                            <div class="card flex w-80 shrink-0 flex-col sm:w-96">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1 text-accent">
+                                        @for ($i = 1; $i <= 5; $i++)
+                                            <svg
+                                                class="h-4 w-4 {{ $i <= $rating ? 'fill-current' : 'fill-cream-deep text-cream-deep' }}"
+                                                viewBox="0 0 20 20"
+                                                aria-hidden="true"
+                                            >
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 00-.364 1.118l1.287 3.958c.3.921-.755 1.688-1.54 1.118l-3.367-2.447a1 1 0 00-1.175 0l-3.367 2.447c-.784.57-1.838-.197-1.539-1.118l1.286-3.958a1 1 0 00-.364-1.118L2.07 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.28-3.958z" />
+                                            </svg>
+                                        @endfor
+                                    </div>
+
+                                    @if ($testimonial->is_dummy)
+                                        <span class="badge badge-neutral">Contoh Ulasan</span>
+                                    @elseif ($testimonial->isFromReservation())
+                                        <span class="badge badge-success">Pelanggan Terverifikasi</span>
+                                    @else
+                                        <span class="badge badge-info">Pengunjung Publik</span>
+                                    @endif
+                                </div>
+
+                                <blockquote class="mt-4 flex-1 text-sm leading-relaxed text-ink">
+                                    &ldquo;{{ $testimonial->comment }}&rdquo;
+                                </blockquote>
+
+                                <div class="mt-5 border-t border-cream-deep pt-4">
+                                    <p class="font-display text-sm font-bold text-ink">
+                                        {{ $testimonial->displayAuthorName() }}
+                                    </p>
+                                    @if ($testimonial->reservation?->package)
+                                        <p class="text-xs text-ink-soft">
+                                            {{ $testimonial->reservation->package->name }}
+                                            @if ($testimonial->reservation->package->service)
+                                                &bull; {{ $testimonial->reservation->package->service->name }}
+                                            @endif
+                                        </p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
             </div>
         @endif
+
+        <div class="mx-auto mt-10 max-w-3xl px-4 text-center sm:px-6">
+            <button
+                type="button"
+                class="btn btn-secondary"
+                data-toggle-target="#home-testimonial-form"
+                aria-expanded="{{ $testimonialFormHasErrors ? 'true' : 'false' }}"
+                aria-controls="home-testimonial-form"
+            >
+                Tulis ulasan &amp; saran
+            </button>
+
+            <div
+                id="home-testimonial-form"
+                class="{{ $testimonialFormHasErrors ? '' : 'hidden' }} mt-6 text-left"
+            >
+                <x-card class="bg-paper">
+                    <h3 class="font-display text-sub font-bold text-ink">Bagikan ulasan, kritik, atau saranmu</h3>
+                    <p class="mt-1 text-sm text-ink-soft">
+                        Masukan akan ditinjau admin terlebih dahulu sebelum ditampilkan di beranda.
+                    </p>
+
+                    @if ($testimonialFormHasErrors)
+                        <x-alert type="error" :dismissible="false" class="mt-4">
+                            <p class="font-bold">Periksa kembali isian ulasan Anda:</p>
+                            <ul class="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </x-alert>
+                    @endif
+
+                    <form method="POST" action="{{ route('testimonials.store') }}" class="mt-5 space-y-4">
+                        @csrf
+                        <input type="hidden" name="return_to" value="home">
+
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="field">
+                                <label for="home-author-name" class="field-label">Nama</label>
+                                <input
+                                    id="home-author-name"
+                                    type="text"
+                                    name="author_name"
+                                    value="{{ old('author_name', auth()->user()?->name) }}"
+                                    placeholder="Nama kamu"
+                                    class="field-input @error('author_name') field-input-error @enderror"
+                                    @if (! auth()->check()) required @endif
+                                >
+                                @error('author_name')
+                                    <p class="field-error" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="field">
+                                <label for="home-author-email" class="field-label">
+                                    Email <span class="font-normal text-ink-soft">(opsional)</span>
+                                </label>
+                                <input
+                                    id="home-author-email"
+                                    type="email"
+                                    name="author_email"
+                                    value="{{ old('author_email', auth()->user()?->email) }}"
+                                    placeholder="nama@email.com"
+                                    class="field-input @error('author_email') field-input-error @enderror"
+                                >
+                                @error('author_email')
+                                    <p class="field-error" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <fieldset class="space-y-2">
+                            <legend class="field-label">Rating</legend>
+                            <div class="flex flex-wrap gap-2">
+                                @for ($star = 1; $star <= 5; $star++)
+                                    <label class="cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            name="rating"
+                                            value="{{ $star }}"
+                                            class="peer sr-only"
+                                            @checked($selectedHomeRating === $star)
+                                            required
+                                        >
+                                        <span class="inline-flex items-center gap-1 rounded-full border-2 border-cream-deep bg-white px-3.5 py-1.5 text-sm font-semibold text-ink transition hover:border-sage-deep peer-checked:border-accent peer-checked:bg-accent peer-checked:text-white">
+                                            {{ $star }} &#9733;
+                                        </span>
+                                    </label>
+                                @endfor
+                            </div>
+                            @error('rating')
+                                <p class="field-error" role="alert">{{ $message }}</p>
+                            @enderror
+                        </fieldset>
+
+                        <div class="field">
+                            <label for="home-comment" class="field-label">Komentar / Pengalaman</label>
+                            <textarea
+                                id="home-comment"
+                                name="comment"
+                                rows="3"
+                                placeholder="Ceritakan pengalamanmu atau kesan saat mengunjungi {{ $brandName ?? config('app.name') }}..."
+                                class="field-input @error('comment') field-input-error @enderror"
+                                required
+                            >{{ old('comment') }}</textarea>
+                            @error('comment')
+                                <p class="field-error" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="field">
+                                <label for="home-criticism" class="field-label">
+                                    Kritik <span class="font-normal text-ink-soft">(opsional)</span>
+                                </label>
+                                <textarea
+                                    id="home-criticism"
+                                    name="criticism"
+                                    rows="2"
+                                    placeholder="Hal yang perlu kami perbaiki..."
+                                    class="field-input @error('criticism') field-input-error @enderror"
+                                >{{ old('criticism') }}</textarea>
+                            </div>
+
+                            <div class="field">
+                                <label for="home-suggestion" class="field-label">
+                                    Saran <span class="font-normal text-ink-soft">(opsional)</span>
+                                </label>
+                                <textarea
+                                    id="home-suggestion"
+                                    name="suggestion"
+                                    rows="2"
+                                    placeholder="Ide atau fasilitas yang kamu harapkan..."
+                                    class="field-input @error('suggestion') field-input-error @enderror"
+                                >{{ old('suggestion') }}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                            <a href="{{ route('testimonials.index') }}" class="text-xs font-semibold text-sage-deep underline underline-offset-4 hover:text-ink">
+                                Lihat semua ulasan &rarr;
+                            </a>
+                            <x-button type="submit" variant="primary" size="sm">
+                                Kirim ulasan &amp; masukan
+                            </x-button>
+                        </div>
+                    </form>
+                </x-card>
+            </div>
+        </div>
     </section>
 @endsection
