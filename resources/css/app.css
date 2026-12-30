@@ -416,7 +416,7 @@ header[data-shrink-header].is-scrolled > div {
 
 .hero-video-el {
     transform: scale(1.02);
-    filter: brightness(0.72) contrast(1.06) saturate(0.88);
+    filter: brightness(0.62) contrast(1.24) saturate(0.88) sepia(0.14);
 }
 
 @media (prefers-reduced-motion: reduce) {

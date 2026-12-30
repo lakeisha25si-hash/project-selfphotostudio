@@ -103,13 +103,13 @@ return [
         'hero_video' => [
             'slot' => 'VIDEO SLOT 02',
             'type' => 'video',
-            'description' => 'Video latar beranda bernuansa low-exposure menampilkan staf menyalakan dan mengatur pencahayaan studio sebelum sesi dimulai.',
+            'description' => 'Video latar beranda bernuansa low-exposure menampilkan suasana studio foto minimalis dengan lampu Godox, backdrop kertas gulung, dan pose mandiri di depan kamera.',
             'position' => 'Beranda — Hero full-bleed latar belakang',
             'ratio' => '16 / 9',
             'filename' => 'hero-studio-prep.mp4',
             'folder' => 'videos',
             'src' => '/videos/hero-studio-prep.mp4',
-            'alt' => 'Staf KOKOROOM menyalakan dan mengatur pencahayaan lampu studio bernuansa low-exposure sebelum sesi pelanggan dimulai',
+            'alt' => 'Suasana studio self photo KOKOROOM bernuansa low-exposure dengan lampu studio Godox dan backdrop kertas gulung',
             'tone' => 'sage',
         ],
 

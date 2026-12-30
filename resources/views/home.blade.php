@@ -92,7 +92,7 @@
             @endif
         </div>
 
-        <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/55 to-ink/35" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/50 to-ink/25" aria-hidden="true"></div>
         <div class="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ink/65 to-transparent" aria-hidden="true"></div>
 
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:py-24">
