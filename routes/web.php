@@ -103,7 +103,9 @@ Route::prefix('admin')
         Route::get('/galeri', [AdminGalleryController::class, 'index'])->name('galleries.index');
         Route::post('/galeri', [AdminGalleryController::class, 'store'])->name('galleries.store');
         Route::put('/galeri/{gallery}', [AdminGalleryController::class, 'update'])->name('galleries.update');
+        Route::patch('/galeri/{gallery}/toggle', [AdminGalleryController::class, 'togglePublished'])->name('galleries.toggle');
         Route::delete('/galeri/{gallery}', [AdminGalleryController::class, 'destroy'])->name('galleries.destroy');
+        Route::delete('/galeri-dummy/hapus-semua', [AdminGalleryController::class, 'destroyAllDummy'])->name('galleries.dummy.destroy');
         Route::post('/galeri/{gallery}/foto', [AdminGalleryController::class, 'storeImages'])->name('galleries.images.store');
         Route::delete('/galeri/foto/{image}', [AdminGalleryController::class, 'destroyImage'])->name('galleries.images.destroy');
 

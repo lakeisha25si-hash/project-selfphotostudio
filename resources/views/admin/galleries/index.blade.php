@@ -10,6 +10,34 @@
 
     $services = $services ?? new Collection();
     $galleries = $galleries ?? new Collection();
+    $selectedFilter = $selectedFilter ?? 'all';
+    $dummyCount = (int) ($dummyCount ?? 0);
+
+    $filterTabs = [
+        'all' => 'Semua',
+        'real' => 'Data Asli',
+        'dummy' => 'Data Dummy',
+        'draft' => 'Draft',
+    ];
+
+    $emptyMessages = [
+        'real' => [
+            'title' => 'Belum ada album asli',
+            'description' => 'Tambahkan album portofolio baru menggunakan formulir di atas untuk mulai menampilkan karya asli studio.',
+        ],
+        'dummy' => [
+            'title' => 'Tidak ada album dummy',
+            'description' => 'Semua data contoh (dummy) sudah bersih atau belum ditambahkan.',
+        ],
+        'draft' => [
+            'title' => 'Tidak ada album berstatus draft',
+            'description' => 'Semua album saat ini telah dipublikasikan atau belum ada album yang disimpan sebagai draft.',
+        ],
+    ];
+    $emptyState = $emptyMessages[$selectedFilter] ?? [
+        'title' => 'Belum ada album galeri',
+        'description' => 'Buat album galeri pertama menggunakan formulir di atas untuk menampilkan hasil foto studio kepada pengunjung.',
+    ];
 
     $resolvePublicMedia = static function (?string $path): ?string {
         if (! filled($path)) {
@@ -126,7 +154,23 @@
                         <p class="field-hint">Anda dapat memilih lebih dari satu foto JPG/PNG.</p>
                     </div>
 
-                    <div class="flex justify-end sm:col-span-2 lg:col-span-12">
+                    <div class="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between lg:col-span-12">
+                        <label
+                            for="create-gallery-is-published"
+                            class="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-cream-deep bg-cream/60 px-3.5 py-2.5 text-sm font-semibold text-ink transition hover:border-sage-deep/40"
+                        >
+                            <input type="hidden" name="is_published" value="0">
+                            <input
+                                id="create-gallery-is-published"
+                                type="checkbox"
+                                name="is_published"
+                                value="1"
+                                class="size-4 shrink-0 rounded accent-sage-deep"
+                                @checked((bool) old('is_published', true))
+                            >
+                            <span>Tampilkan di halaman galeri publik (Publish)</span>
+                        </label>
+
                         <x-button type="submit" variant="primary" data-loading-text="Menyimpan...">
                             Buat album
                         </x-button>
@@ -134,6 +178,41 @@
                 </form>
             </x-card>
         </section>
+
+        {{-- Banner Info Galeri Dummy --}}
+        @if ($dummyCount > 0)
+            <div
+                role="status"
+                class="flex flex-col gap-4 rounded-card border-2 border-warn-ink/25 bg-warn-soft p-4 text-sm text-ink sm:flex-row sm:items-center sm:justify-between sm:p-5"
+            >
+                <div class="space-y-1">
+                    <p class="font-bold text-ink">
+                        Terdapat {{ $dummyCount }} album contoh (dummy)
+                    </p>
+                    <p class="text-ink-soft">
+                        Album contoh diberi label <span class="font-semibold text-info-ink">Data Dummy</span> sehingga aman dibedakan dari album asli. Anda dapat menghapus seluruh data dummy kapan saja tanpa memengaruhi album asli studio.
+                    </p>
+                </div>
+
+                <form
+                    method="POST"
+                    action="{{ route('admin.galleries.dummy.destroy') }}"
+                    class="shrink-0"
+                    onsubmit="return confirm('Hapus semua {{ $dummyCount }} album dummy beserta fotonya? Data album asli tidak akan terpengaruh.');"
+                >
+                    @csrf
+                    @method('DELETE')
+                    <x-button
+                        type="submit"
+                        variant="danger"
+                        size="sm"
+                        class="w-full sm:w-auto"
+                    >
+                        Hapus Semua Galeri Dummy ({{ $dummyCount }})
+                    </x-button>
+                </form>
+            </div>
+        @endif
 
         {{-- Daftar Album Galeri --}}
         <section class="space-y-6" aria-labelledby="gallery-list-heading">
@@ -146,11 +225,32 @@
                 </span>
             </div>
 
+            {{-- Tab Filter Album --}}
+            <nav aria-label="Filter daftar album galeri" class="flex flex-wrap gap-2">
+                @foreach ($filterTabs as $filterKey => $filterLabel)
+                    @php
+                        $isActiveFilter = $selectedFilter === $filterKey;
+                    @endphp
+                    <a
+                        href="{{ route('admin.galleries.index', ['filter' => $filterKey]) }}"
+                        @if ($isActiveFilter) aria-current="page" @endif
+                        class="inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-xs font-semibold leading-none transition sm:text-sm {{ $isActiveFilter ? 'border-sage-deep bg-sage-deep text-white' : 'border-cream-deep bg-paper text-ink hover:border-sage-deep/40 hover:bg-sage-soft' }}"
+                    >
+                        <span>{{ $filterLabel }}</span>
+                        @if ($filterKey === 'dummy' && $dummyCount > 0)
+                            <span class="rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none {{ $isActiveFilter ? 'bg-white/20 text-white' : 'bg-info-soft text-info-ink' }}">
+                                {{ $dummyCount }}
+                            </span>
+                        @endif
+                    </a>
+                @endforeach
+            </nav>
+
             @if ($galleries->isEmpty())
                 <x-card class="py-12 text-center">
-                    <h3 class="text-sub font-bold text-ink">Belum ada album galeri</h3>
+                    <h3 class="text-sub font-bold text-ink">{{ $emptyState['title'] }}</h3>
                     <p class="mx-auto mt-2 max-w-md text-sm text-ink-soft">
-                        Buat album galeri pertama menggunakan formulir di atas untuk menampilkan hasil foto studio kepada pengunjung.
+                        {{ $emptyState['description'] }}
                     </p>
                 </x-card>
             @else
@@ -177,9 +277,21 @@
                                 <div class="flex flex-col justify-between gap-4 lg:col-span-8">
                                     <div class="space-y-2.5">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
-                                            <span class="badge badge-neutral">
-                                                {{ $gallery->service?->name ?? 'Umum / Studio' }}
-                                            </span>
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="badge badge-neutral">
+                                                    {{ $gallery->service?->name ?? 'Umum / Studio' }}
+                                                </span>
+
+                                                @if ($gallery->is_published)
+                                                    <span class="badge badge-success">Publish</span>
+                                                @else
+                                                    <span class="badge badge-warning">Draft</span>
+                                                @endif
+
+                                                @if ($gallery->is_dummy)
+                                                    <span class="badge badge-info">Data Dummy</span>
+                                                @endif
+                                            </div>
 
                                             <span class="text-xs font-semibold text-ink-soft">
                                                 {{ $galleryImages->count() }} foto
@@ -201,18 +313,33 @@
                                                 Pengaturan album
                                             </p>
 
-                                            <form method="POST" action="{{ route('admin.galleries.destroy', $gallery) }}" data-loading>
-                                                @csrf
-                                                @method('DELETE')
-                                                <x-button
-                                                    type="submit"
-                                                    variant="danger"
-                                                    size="sm"
-                                                    data-loading-text="Menghapus..."
-                                                >
-                                                    Hapus album
-                                                </x-button>
-                                            </form>
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <form method="POST" action="{{ route('admin.galleries.toggle', $gallery) }}" data-loading>
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <x-button
+                                                        type="submit"
+                                                        :variant="$gallery->is_published ? 'secondary' : 'dark'"
+                                                        size="sm"
+                                                        data-loading-text="Memproses..."
+                                                    >
+                                                        {{ $gallery->is_published ? 'Jadikan Draft' : 'Tampilkan' }}
+                                                    </x-button>
+                                                </form>
+
+                                                <form method="POST" action="{{ route('admin.galleries.destroy', $gallery) }}" data-loading>
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <x-button
+                                                        type="submit"
+                                                        variant="danger"
+                                                        size="sm"
+                                                        data-loading-text="Menghapus..."
+                                                    >
+                                                        Hapus album
+                                                    </x-button>
+                                                </form>
+                                            </div>
                                         </div>
 
                                         <details class="rounded-xl border border-cream-deep bg-cream/50 p-3">
@@ -280,7 +407,23 @@
                                                     >
                                                 </div>
 
-                                                <div class="flex justify-end sm:col-span-2">
+                                                <div class="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
+                                                    <label
+                                                        for="edit-gallery-{{ $gallery->id }}-is-published"
+                                                        class="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-cream-deep bg-white px-3 py-2 text-sm font-semibold text-ink transition hover:border-sage-deep/40"
+                                                    >
+                                                        <input type="hidden" name="is_published" value="0">
+                                                        <input
+                                                            id="edit-gallery-{{ $gallery->id }}-is-published"
+                                                            type="checkbox"
+                                                            name="is_published"
+                                                            value="1"
+                                                            class="size-4 shrink-0 rounded accent-sage-deep"
+                                                            @checked((bool) old('is_published', $gallery->is_published))
+                                                        >
+                                                        <span>Tampilkan di halaman galeri publik (Publish)</span>
+                                                    </label>
+
                                                     <x-button type="submit" variant="dark" size="sm" data-loading-text="Menyimpan...">
                                                         Simpan perubahan
                                                     </x-button>

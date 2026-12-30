@@ -26,7 +26,9 @@ class GalleryController extends Controller
             ->orderBy('id')
             ->get();
 
-        $galleriesQuery = Gallery::query()->with(['service', 'images']);
+        $galleriesQuery = Gallery::query()
+            ->published()
+            ->with(['service', 'images']);
 
         if ($selectedServiceId !== null) {
             $galleriesQuery->where('service_id', $selectedServiceId);
