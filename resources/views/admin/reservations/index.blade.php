@@ -18,6 +18,20 @@
         : (string) ($selectedStatus ?? '');
     $selectedServiceValue = (string) ($selectedServiceId ?? '');
     $hasActiveFilter = filled($search) || filled($selectedStatusValue) || filled($selectedServiceValue);
+
+    $formatFileSize = static function (?int $bytes): string {
+        $bytes = max(0, (int) $bytes);
+
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1, ',', '.').' MB';
+        }
+
+        if ($bytes >= 1024) {
+            return number_format($bytes / 1024, 1, ',', '.').' KB';
+        }
+
+        return $bytes.' B';
+    };
 @endphp
 
 @section('content')
@@ -122,7 +136,15 @@
                             $orderedPayments = $reservation->payments->sortByDesc('id');
                             $isPending = $reservation->status === ReservationStatus::Pending;
                             $isConfirmed = $reservation->status === ReservationStatus::Confirmed;
+                            $isCompleted = $reservation->status === ReservationStatus::Completed;
                             $canCancel = $isPending || $isConfirmed;
+                            $resultFiles = $reservation->relationLoaded('resultFiles')
+                                ? $reservation->resultFiles
+                                : collect();
+                            $showResultsPanel = $isConfirmed || $isCompleted || $resultFiles->isNotEmpty();
+                            $customerResultsWaUrl = $reservation->isOnDemand()
+                                ? $reservation->whatsappCustomerResultsUrl()
+                                : null;
                         @endphp
 
                         <article class="card space-y-5" aria-labelledby="admin-reservation-{{ $reservation->id }}">
@@ -134,6 +156,11 @@
                                             {{ $reservation->code }}
                                         </span>
                                         <x-status-badge :status="$reservation->status" />
+                                        @if ($reservation->isStudio())
+                                            <span class="badge badge-success">Studio</span>
+                                        @elseif ($reservation->isOnDemand())
+                                            <span class="badge badge-info">On-Demand</span>
+                                        @endif
                                     </div>
 
                                     <h2 id="admin-reservation-{{ $reservation->id }}" class="text-sub font-bold text-ink">
@@ -192,6 +219,20 @@
                                             @endif
 
                                             @if ($isConfirmed)
+                                                @if ($reservation->isStudio())
+                                                    <form method="POST" action="{{ route('admin.reservations.reminder.send', $reservation) }}" data-loading>
+                                                        @csrf
+                                                        <x-button
+                                                            type="submit"
+                                                            variant="secondary"
+                                                            size="sm"
+                                                            data-loading-text="Mengirim..."
+                                                        >
+                                                            Kirim Pengingat Jadwal
+                                                        </x-button>
+                                                    </form>
+                                                @endif
+
                                                 <form method="POST" action="{{ route('admin.reservations.complete', $reservation) }}" data-loading>
                                                     @csrf
                                                     @method('PATCH')
@@ -370,6 +411,138 @@
                                     </ul>
                                 @endif
                             </section>
+
+                            {{-- Sub-bagian Hasil Foto Sesi --}}
+                            @if ($showResultsPanel)
+                                <section class="space-y-4 border-t border-cream-deep pt-4" aria-labelledby="results-heading-{{ $reservation->id }}">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <h3 id="results-heading-{{ $reservation->id }}" class="text-xs font-bold uppercase tracking-wider text-sage-deep">
+                                            Hasil Foto Sesi
+                                        </h3>
+
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            @if ($reservation->isStudio() && $resultFiles->isNotEmpty())
+                                                <form method="POST" action="{{ route('admin.reservations.results.notify-email', $reservation) }}" data-loading>
+                                                    @csrf
+                                                    <x-button
+                                                        type="submit"
+                                                        variant="secondary"
+                                                        size="sm"
+                                                        data-loading-text="Mengirim email..."
+                                                    >
+                                                        Kirim Ulang Email Hasil Foto
+                                                    </x-button>
+                                                </form>
+                                            @endif
+
+                                            @if ($reservation->isOnDemand() && filled($customerResultsWaUrl))
+                                                <a
+                                                    href="{{ $customerResultsWaUrl }}"
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    class="btn btn-sm border-ok-ink bg-ok-ink text-white hover:border-ink hover:bg-ink"
+                                                >
+                                                    <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                                                    </svg>
+                                                    <span>Koordinasi / Kirim Hasil via WhatsApp</span>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <form
+                                        method="POST"
+                                        action="{{ route('admin.reservations.results.store', $reservation) }}"
+                                        enctype="multipart/form-data"
+                                        data-loading
+                                        class="space-y-3 rounded-xl border border-cream-deep bg-cream p-4"
+                                    >
+                                        @csrf
+
+                                        <div class="grid gap-3 md:grid-cols-12 md:items-end">
+                                            <div class="field md:col-span-8">
+                                                <label for="result-files-{{ $reservation->id }}" class="field-label">
+                                                    Unggah file hasil foto (.jpg, .jpeg, .png, .webp, .zip)
+                                                </label>
+                                                <input
+                                                    id="result-files-{{ $reservation->id }}"
+                                                    type="file"
+                                                    name="files[]"
+                                                    multiple
+                                                    accept=".jpg,.jpeg,.png,.webp,.zip"
+                                                    class="field-input file:mr-3 file:rounded-full file:border-0 file:bg-sage-soft file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sage-deep"
+                                                    required
+                                                >
+                                            </div>
+
+                                            <div class="md:col-span-4">
+                                                <x-button
+                                                    type="submit"
+                                                    variant="dark"
+                                                    size="sm"
+                                                    class="w-full"
+                                                    data-loading-text="Mengunggah..."
+                                                >
+                                                    Unggah hasil foto
+                                                </x-button>
+                                            </div>
+                                        </div>
+
+                                        <label
+                                            for="send-email-{{ $reservation->id }}"
+                                            class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink"
+                                        >
+                                            <input type="hidden" name="send_email" value="0">
+                                            <input
+                                                id="send-email-{{ $reservation->id }}"
+                                                type="checkbox"
+                                                name="send_email"
+                                                value="1"
+                                                class="size-4 rounded border-cream-deep accent-accent"
+                                                @checked($reservation->isStudio())
+                                            >
+                                            <span>Kirim email notifikasi hasil foto ke pelanggan</span>
+                                        </label>
+                                    </form>
+
+                                    @if ($resultFiles->isEmpty())
+                                        <p class="text-xs text-ink-soft">Belum ada file hasil foto yang diunggah untuk reservasi ini.</p>
+                                    @else
+                                        <ul class="space-y-2">
+                                            @foreach ($resultFiles as $file)
+                                                <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cream-deep bg-white px-4 py-3 text-sm">
+                                                    <div class="min-w-0 flex-1">
+                                                        <p class="truncate font-semibold text-ink">{{ $file->original_name }}</p>
+                                                        <p class="text-xs text-ink-soft">{{ $formatFileSize($file->file_size) }}</p>
+                                                    </div>
+
+                                                    <div class="flex flex-wrap items-center gap-2">
+                                                        <a
+                                                            href="{{ route('reservations.results.download', [$reservation, $file]) }}"
+                                                            class="btn btn-secondary btn-sm"
+                                                        >
+                                                            Unduh
+                                                        </a>
+
+                                                        <form
+                                                            method="POST"
+                                                            action="{{ route('admin.reservations.results.destroy', [$reservation, $file]) }}"
+                                                            onsubmit="return confirm('Hapus file hasil foto ini?')"
+                                                        >
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="btn btn-danger btn-sm">
+                                                                Hapus
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </section>
+                            @endif
                         </article>
                     @endforeach
                 </div>

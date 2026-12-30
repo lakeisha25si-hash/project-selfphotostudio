@@ -62,6 +62,27 @@
     $maskedEmail = $maskEmail($reservation->displayCustomerEmail());
     $maskedPhone = $maskPhone($reservation->displayCustomerPhone());
     $canViewProofFile = auth()->check() && (auth()->user()->isAdmin() || $reservation->user_id === auth()->id());
+
+    $studioAddress = $studioAddress ?? '';
+    $arrivalPolicy = $arrivalPolicy ?? 'Wajib hadir minimal 15 menit sebelum jadwal sesi dimulai.';
+    $resultFiles = $reservation->relationLoaded('resultFiles')
+        ? $reservation->resultFiles
+        : collect();
+    $showNextSteps = $hasPaidPayment || in_array($reservation->status, [ReservationStatus::Confirmed, ReservationStatus::Completed], true);
+
+    $formatFileSize = static function (?int $bytes): string {
+        $bytes = max(0, (int) $bytes);
+
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1, ',', '.').' MB';
+        }
+
+        if ($bytes >= 1024) {
+            return number_format($bytes / 1024, 1, ',', '.').' KB';
+        }
+
+        return $bytes.' B';
+    };
 @endphp
 
 @section('content')
@@ -117,6 +138,127 @@
             </div>
         @endif
 
+        @if ($showNextSteps)
+            @if ($reservation->isStudio())
+                <section
+                    class="rounded-card border-2 border-ok-ink/30 bg-paper p-6 space-y-4"
+                    aria-labelledby="next-steps-studio-heading"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-1">
+                            <p class="text-xs font-bold uppercase tracking-widest text-ok-ink">Panduan Langkah Selanjutnya</p>
+                            <h2 id="next-steps-studio-heading" class="font-display text-xl font-bold text-ink">
+                                Persiapan Sesi di Studio
+                            </h2>
+                        </div>
+                        <span class="badge badge-success">Studio</span>
+                    </div>
+
+                    <div class="rounded-xl border-2 border-warn-ink/25 bg-warn-soft p-4 text-sm text-warn-ink">
+                        <p class="font-bold">
+                            Wajib datang minimal 15 menit sebelum jadwal booking dimulai.
+                        </p>
+                        @if (filled($arrivalPolicy))
+                            <p class="mt-1 text-xs leading-relaxed text-warn-ink/90">
+                                {{ $arrivalPolicy }}
+                            </p>
+                        @endif
+                    </div>
+
+                    @if (filled($studioAddress))
+                        <div class="rounded-xl border border-cream-deep bg-cream p-4 text-sm">
+                            <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Alamat Studio</p>
+                            <p class="mt-1 font-semibold text-ink">{{ $studioAddress }}</p>
+                        </div>
+                    @endif
+
+                    <p class="text-sm text-ink-soft">
+                        Setelah sesi selesai, tautan aman untuk mengunduh hasil foto Anda akan dikirimkan ke email pemesan yang terdaftar.
+                    </p>
+                </section>
+            @elseif ($reservation->isOnDemand())
+                <section
+                    class="rounded-card border-2 border-info-ink/30 bg-paper p-6 space-y-4"
+                    aria-labelledby="next-steps-ondemand-heading"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-1">
+                            <p class="text-xs font-bold uppercase tracking-widest text-info-ink">Panduan Langkah Selanjutnya</p>
+                            <h2 id="next-steps-ondemand-heading" class="font-display text-xl font-bold text-ink">
+                                Koordinasi Sesi On-Demand
+                            </h2>
+                        </div>
+                        <span class="badge badge-info">On-Demand</span>
+                    </div>
+
+                    <div class="rounded-xl border border-info-ink/20 bg-info-soft p-4 text-sm text-info-ink">
+                        <p class="font-semibold">
+                            Tim KOKOROOM hanya datang untuk membawa dan memasang peralatan self photo (<strong class="font-bold">bukan fotografer</strong>). Seluruh sesi berlangsung mandiri sesuai konsep self photo.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-cream-deep bg-cream p-4">
+                        <div class="space-y-1 text-sm">
+                            <p class="font-bold text-ink">Bagikan Live Location ke Admin</p>
+                            <p class="text-xs text-ink-soft">
+                                Hubungi admin via WhatsApp untuk konfirmasi lokasi dan pengiriman live location menjelang jadwal sesi.
+                            </p>
+                        </div>
+
+                        <a
+                            href="{{ $reservation->whatsappAdminUrl() }}"
+                            target="_blank"
+                            rel="noopener"
+                            class="btn border-ok-ink bg-ok-ink text-white hover:border-ink hover:bg-ink"
+                        >
+                            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                            </svg>
+                            <span>Hubungi Admin via WhatsApp &amp; Bagikan Live Location</span>
+                        </a>
+                    </div>
+
+                    <p class="text-sm text-ink-soft">
+                        Hasil foto sesi On-Demand akan dikirimkan melalui WhatsApp setelah sesi selesai.
+                    </p>
+                </section>
+            @endif
+        @endif
+
+        @if ($resultFiles->isNotEmpty())
+            <x-card class="space-y-4 bg-paper">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Arsip Digital</p>
+                        <h2 class="mt-0.5 font-display text-xl font-bold text-ink">Hasil Foto Sesi</h2>
+                    </div>
+                    <span class="badge badge-success">{{ $resultFiles->count() }} file tersedia</span>
+                </div>
+
+                <p class="text-xs text-ink-soft">
+                    Gunakan tombol unduh di bawah ini untuk mengambil hasil foto melalui tautan aman yang bersifat sementara.
+                </p>
+
+                <ul class="space-y-2.5">
+                    @foreach ($resultFiles as $file)
+                        <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cream-deep bg-white px-4 py-3 text-sm">
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate font-semibold text-ink">{{ $file->original_name }}</p>
+                                <p class="text-xs text-ink-soft">{{ $formatFileSize($file->file_size) }}</p>
+                            </div>
+
+                            <a
+                                href="{{ $file->signedDownloadUrl() }}"
+                                class="btn btn-dark btn-sm shrink-0"
+                            >
+                                Unduh Aman
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-card>
+        @endif
+
         <x-card :featured="true" class="space-y-6 bg-paper">
             {{-- Header Kode Booking & Status --}}
             <div class="flex flex-wrap items-start justify-between gap-4 border-b border-cream-deep pb-5">
@@ -127,6 +269,11 @@
                             {{ $reservation->code }}
                         </span>
                         <x-status-badge :status="$reservation->status" />
+                        @if ($reservation->isStudio())
+                            <span class="badge badge-success">Studio</span>
+                        @elseif ($reservation->isOnDemand())
+                            <span class="badge badge-info">On-Demand</span>
+                        @endif
                         @if ($reservation->isGuestBooking())
                             <span class="badge badge-neutral">Tamu</span>
                         @endif

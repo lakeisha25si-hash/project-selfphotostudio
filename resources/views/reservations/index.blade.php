@@ -11,6 +11,21 @@
         $paymentMethods ?? PaymentMethod::cases(),
         fn (PaymentMethod $method): bool => in_array($method, [PaymentMethod::Transfer, PaymentMethod::Qris], true)
     ));
+    $studioAddress = $studioAddress ?? '';
+
+    $formatFileSize = static function (?int $bytes): string {
+        $bytes = max(0, (int) $bytes);
+
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1, ',', '.').' MB';
+        }
+
+        if ($bytes >= 1024) {
+            return number_format($bytes / 1024, 1, ',', '.').' KB';
+        }
+
+        return $bytes.' B';
+    };
 @endphp
 
 @section('content')
@@ -79,6 +94,10 @@
                         $canSimulatePayment = $reservation->status !== ReservationStatus::Cancelled
                             && ! $hasPaidPayment
                             && filled($reservation->tracking_token);
+                        $resultFiles = $reservation->relationLoaded('resultFiles')
+                            ? $reservation->resultFiles
+                            : collect();
+                        $showNextSteps = $hasPaidPayment || in_array($reservation->status, [ReservationStatus::Confirmed, ReservationStatus::Completed], true);
                     @endphp
 
                     <article class="card space-y-6" aria-labelledby="reservation-heading-{{ $reservation->id }}">
@@ -90,6 +109,11 @@
                                         {{ $reservation->code }}
                                     </span>
                                     <x-status-badge :status="$reservation->status" />
+                                    @if ($reservation->isStudio())
+                                        <span class="badge badge-success">Studio</span>
+                                    @elseif ($reservation->isOnDemand())
+                                        <span class="badge badge-info">On-Demand</span>
+                                    @endif
                                 </div>
 
                                 <h2 id="reservation-heading-{{ $reservation->id }}" class="mt-3 text-sub font-bold text-ink">
@@ -110,6 +134,72 @@
                                 </p>
                             </div>
                         </div>
+
+                        {{-- Panduan Pasca-Bayar (Studio vs On-Demand) --}}
+                        @if ($showNextSteps)
+                            @if ($reservation->isStudio())
+                                <div class="rounded-xl border-2 border-warn-ink/25 bg-warn-soft p-4 text-sm text-warn-ink space-y-1.5">
+                                    <p class="font-bold">
+                                        Panduan Sesi Studio: Wajib hadir minimal 15 menit sebelum jadwal dimulai.
+                                    </p>
+                                    @if (filled($studioAddress))
+                                        <p class="text-xs text-warn-ink/90">
+                                            <span class="font-bold">Alamat Studio:</span> {{ $studioAddress }}
+                                        </p>
+                                    @endif
+                                </div>
+                            @elseif ($reservation->isOnDemand())
+                                <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-info-ink/25 bg-info-soft p-4 text-sm text-info-ink">
+                                    <div class="space-y-1">
+                                        <p class="font-bold">Panduan Sesi On-Demand</p>
+                                        <p class="text-xs text-info-ink/90">
+                                            Tim hanya datang membawa &amp; memasang peralatan self photo (bukan fotografer). Hasil foto dikirim melalui WhatsApp setelah sesi selesai.
+                                        </p>
+                                    </div>
+                                    <a
+                                        href="{{ $reservation->whatsappAdminUrl() }}"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="btn btn-sm border-ok-ink bg-ok-ink text-white hover:border-ink hover:bg-ink"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                                        </svg>
+                                        <span>Koordinasi &amp; Live Location via WhatsApp</span>
+                                    </a>
+                                </div>
+                            @endif
+                        @endif
+
+                        {{-- Hasil Foto Sesi --}}
+                        @if ($resultFiles->isNotEmpty())
+                            <section class="space-y-3 border-t border-cream-deep pt-4" aria-labelledby="results-heading-{{ $reservation->id }}">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 id="results-heading-{{ $reservation->id }}" class="text-sm font-bold uppercase tracking-wider text-sage-deep">
+                                        Hasil Foto Sesi
+                                    </h3>
+                                    <span class="badge badge-success">{{ $resultFiles->count() }} file tersedia</span>
+                                </div>
+
+                                <ul class="space-y-2.5">
+                                    @foreach ($resultFiles as $file)
+                                        <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cream-deep bg-white px-4 py-3 text-sm">
+                                            <div class="min-w-0 flex-1">
+                                                <p class="truncate font-semibold text-ink">{{ $file->original_name }}</p>
+                                                <p class="text-xs text-ink-soft">{{ $formatFileSize($file->file_size) }}</p>
+                                            </div>
+
+                                            <a
+                                                href="{{ $file->signedDownloadUrl() }}"
+                                                class="btn btn-dark btn-sm shrink-0"
+                                            >
+                                                Unduh Aman
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </section>
+                        @endif
 
                         {{-- Detail Lokasi On-Demand & Catatan Pelanggan --}}
                         @if ($reservation->location || filled($reservation->customer_note))
