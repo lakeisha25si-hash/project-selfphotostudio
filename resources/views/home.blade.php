@@ -56,51 +56,56 @@
 @endphp
 
 @section('content')
-    {{-- 1. Hero Full-Bleed Slideshow Bergerak --}}
+    {{-- 1. Hero Full-Bleed Video Motion Persiapan Studio --}}
     @php
-        $heroSlides = [
-            [
-                'src' => $resolveSlotUrl('hero_primary'),
-                'alt' => $resolveSlotAlt('hero_primary', 'Ruang self photo studio dengan dua softbox dan kursi berlatar bersih'),
-                'slot' => 'hero_primary',
-            ],
-            [
-                'src' => asset('images/demo/friends-1.jpg'),
-                'alt' => 'Sahabat tersenyum ceria saat mengabadikan momen swafoto bersama',
-                'slot' => null,
-            ],
-            [
-                'src' => asset('images/demo/couple-1.jpg'),
-                'alt' => 'Momen pasangan di ruang self photo studio bernuansa hangat',
-                'slot' => null,
-            ],
-            [
-                'src' => asset('images/demo/family-2.jpg'),
-                'alt' => 'Keluarga tersenyum hangat berfoto bersama di ruang tamu rumah',
-                'slot' => null,
-            ],
-        ];
+        $heroVideoUrl = $resolveSlotUrl('hero_video');
+        $heroPosterUrl = $resolveSlotUrl('hero_primary');
+        $heroPosterAlt = $resolveSlotAlt('hero_primary', 'Ruang self photo studio dengan dua softbox dan kursi berlatar bersih');
     @endphp
     <section class="relative isolate flex min-h-[76vh] items-center overflow-hidden border-b-2 border-ink bg-ink sm:min-h-[82vh]">
-        <div class="hero-slideshow" aria-hidden="true">
-            @foreach ($heroSlides as $slide)
-                @if ($slide['slot'] === 'hero_primary')
-                    <!-- IMAGE SLOT: hero_primary | Posisi: Hero slideshow latar utama | Rasio: 16:9 | Sumber: config('assets.slots.hero_primary') -->
-                @endif
-                @if ($slide['src'])
-                    <img
-                        src="{{ $slide['src'] }}"
-                        alt="{{ $slide['alt'] }}"
-                        class="hero-slide"
-                        loading="{{ $loop->first ? 'eager' : 'lazy' }}"
-                        decoding="async"
-                    >
-                @endif
-            @endforeach
+        <div class="hero-video-wrap" aria-hidden="true">
+            <!-- IMAGE SLOT: hero_primary | Posisi: Hero poster & fallback reduced-motion | Rasio: 16:9 | Sumber: config('assets.slots.hero_primary') -->
+            <!-- VIDEO SLOT: hero_video | Posisi: Hero video motion latar utama | Rasio: 16:9 | Sumber: config('assets.slots.hero_video') -->
+            @if ($heroPosterUrl)
+                <img
+                    src="{{ $heroPosterUrl }}"
+                    alt="{{ $heroPosterAlt }}"
+                    class="hero-video-fallback"
+                    loading="eager"
+                    decoding="async"
+                >
+            @endif
+            @if ($heroVideoUrl)
+                <video
+                    id="hero-motion-video"
+                    data-hero-video
+                    class="hero-video-el"
+                    autoplay
+                    muted
+                    loop
+                    playsinline
+                    preload="metadata"
+                    @if ($heroPosterUrl) poster="{{ $heroPosterUrl }}" @endif
+                >
+                    <source src="{{ $heroVideoUrl }}" type="video/mp4">
+                </video>
+            @endif
         </div>
 
         <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/60 to-ink/35" aria-hidden="true"></div>
         <div class="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ink/65 to-transparent" aria-hidden="true"></div>
+
+        @if ($heroVideoUrl)
+            <button
+                type="button"
+                data-hero-video-toggle="hero-motion-video"
+                aria-pressed="false"
+                aria-label="Jeda video latar"
+                class="absolute bottom-4 right-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-cream/40 bg-ink/70 px-3.5 py-1.5 text-xs font-semibold text-cream backdrop-blur-sm transition hover:bg-ink/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
+            >
+                Jeda video
+            </button>
+        @endif
 
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:py-24">
             <div class="reveal max-w-2xl">

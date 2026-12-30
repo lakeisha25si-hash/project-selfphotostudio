@@ -564,6 +564,7 @@ class GuestPagesTest extends TestCase
             'package_fallback',
             'gallery_fallback',
             'studio_reel',
+            'hero_video',
         ];
 
         foreach ($expectedKeys as $expectedKey) {
@@ -616,5 +617,30 @@ class GuestPagesTest extends TestCase
         $homeResponse->assertSee('IMAGE SLOT: hero_primary', false);
         $homeResponse->assertSee('VIDEO SLOT: studio_reel', false);
         $homeResponse->assertSee((string) config('assets.slots.hero_primary.src'));
+    }
+
+    public function test_beranda_menampilkan_video_motion_hero_yang_valid(): void
+    {
+        $videoSrc = (string) config('assets.slots.hero_video.src');
+        $this->assertSame('/videos/hero-studio-prep.mp4', $videoSrc);
+
+        $videoPath = public_path('videos/hero-studio-prep.mp4');
+        $this->assertFileExists($videoPath);
+        $this->assertGreaterThan(100000, filesize($videoPath));
+
+        $header = file_get_contents($videoPath, false, null, 0, 16);
+        $this->assertIsString($header);
+        $this->assertSame('ftyp', substr($header, 4, 4));
+
+        $response = $this->get(route('home'));
+        $response->assertOk();
+        $response->assertSee('VIDEO SLOT: hero_video', false);
+        $response->assertSee('IMAGE SLOT: hero_primary', false);
+        $response->assertSee('/videos/hero-studio-prep.mp4', false);
+        $response->assertSee('autoplay', false);
+        $response->assertSee('muted', false);
+        $response->assertSee('loop', false);
+        $response->assertSee('playsinline', false);
+        $response->assertSee('data-hero-video-toggle', false);
     }
 }
