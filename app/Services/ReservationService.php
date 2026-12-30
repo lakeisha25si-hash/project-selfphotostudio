@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Reservation;
 use App\Models\ReservationLocation;
 use App\Models\Schedule;
+use App\Models\Service;
 use App\Models\User;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -24,6 +25,52 @@ use Throwable;
 class ReservationService
 {
     /**
+     * Pastikan tanggal dalam rentang hari ini s.d. 5 tahun ke depan memiliki slot standar
+     * bila belum ada jadwal sama sekali untuk layanan tersebut.
+     */
+    public function ensureSchedulesForDate(int $serviceId, string $date): void
+    {
+        $today = today()->toDateString();
+        $horizonYears = max(1, (int) config('studio.booking_horizon_years', 5));
+        $maxDate = today()->addYears($horizonYears)->toDateString();
+
+        if ($date < $today || $date > $maxDate) {
+            return;
+        }
+
+        $alreadySeeded = Schedule::query()
+            ->where('service_id', $serviceId)
+            ->whereDate('date', $date)
+            ->exists();
+
+        if ($alreadySeeded) {
+            return;
+        }
+
+        $service = Service::query()->find($serviceId);
+
+        if ($service === null || ! $service->is_active) {
+            return;
+        }
+
+        $defaultSlots = config('studio.default_slots.'.$service->type->value, []);
+
+        foreach ($defaultSlots as [$start, $end]) {
+            Schedule::query()->firstOrCreate(
+                [
+                    'service_id' => $service->id,
+                    'date' => $date,
+                    'start_time' => strlen($start) === 5 ? $start.':00' : $start,
+                ],
+                [
+                    'end_time' => strlen($end) === 5 ? $end.':00' : $end,
+                    'is_available' => true,
+                ],
+            );
+        }
+    }
+
+    /**
      * Ambil daftar slot jadwal yang masih tersedia untuk layanan dan tanggal tertentu.
      *
      * @return Collection<int, Schedule>
@@ -31,10 +78,14 @@ class ReservationService
     public function availableSchedulesFor(int $serviceId, string $date): Collection
     {
         $today = today()->toDateString();
+        $horizonYears = max(1, (int) config('studio.booking_horizon_years', 5));
+        $maxDate = today()->addYears($horizonYears)->toDateString();
 
-        if ($date < $today) {
+        if ($date < $today || $date > $maxDate) {
             return collect();
         }
+
+        $this->ensureSchedulesForDate($serviceId, $date);
 
         $query = Schedule::query()
             ->where('service_id', $serviceId)
@@ -67,6 +118,12 @@ class ReservationService
     {
         $today = today()->toDateString();
         $nowTime = now()->format('H:i:s');
+        $horizonYears = max(1, (int) config('studio.booking_horizon_years', 5));
+        $maxDate = today()->addYears($horizonYears)->toDateString();
+
+        if ($date >= $today && $date <= $maxDate) {
+            $this->ensureSchedulesForDate($serviceId, $date);
+        }
 
         return Schedule::query()
             ->where('service_id', $serviceId)

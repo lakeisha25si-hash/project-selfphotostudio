@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Enums\ServiceType;
 use App\Models\Schedule;
 use App\Models\Service;
 use Illuminate\Database\Seeder;
@@ -16,23 +15,8 @@ class ScheduleSeeder extends Seeder
 
     public function run(): void
     {
-        // Jenis layanan => daftar [jam mulai, jam selesai].
-        $slots = [
-            ServiceType::Studio->value => [
-                ['09:00', '10:30'],
-                ['10:30', '12:00'],
-                ['12:00', '13:30'],
-                ['13:30', '15:00'],
-                ['15:00', '16:30'],
-                ['16:30', '18:00'],
-                ['19:00', '20:30'],
-            ],
-            ServiceType::OnDemand->value => [
-                ['09:00', '11:00'],
-                ['13:00', '15:00'],
-                ['16:00', '18:00'],
-            ],
-        ];
+        // Jenis layanan => daftar [jam mulai, jam selesai] dari config/studio.php.
+        $slots = config('studio.default_slots', []);
 
         $services = Service::all()->keyBy(fn (Service $service) => $service->type->value);
 

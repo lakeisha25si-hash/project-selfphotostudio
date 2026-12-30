@@ -175,6 +175,7 @@
                                                             data-price="{{ $package->price }}"
                                                             data-name="{{ $package->name }}"
                                                             data-service-name="{{ $service->name }}"
+                                                            data-facilities="{{ $package->facilities->pluck('name')->implode('|') }}"
                                                             class="mt-1 size-4 shrink-0 accent-accent"
                                                             @checked((int) $selectedPackageId === $package->id)
                                                             required
@@ -211,20 +212,6 @@
                                                             {{ $package->description }}
                                                         </p>
                                                     @endif
-
-                                                    @if ($package->facilities->isNotEmpty())
-                                                        <div class="mt-3 border-t border-cream-deep pl-7 pt-3">
-                                                            <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Fasilitas</p>
-                                                            <ul class="mt-1.5 space-y-1 text-xs text-ink-soft">
-                                                                @foreach ($package->facilities as $facility)
-                                                                    <li class="flex items-start gap-2">
-                                                                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sage-deep" aria-hidden="true"></span>
-                                                                        <span>{{ $facility->name }}</span>
-                                                                    </li>
-                                                                @endforeach
-                                                            </ul>
-                                                        </div>
-                                                    @endif
                                                 </label>
                                             @endforeach
                                         </div>
@@ -257,10 +244,12 @@
                                 name="date"
                                 type="date"
                                 min="{{ today()->toDateString() }}"
+                                max="{{ today()->addYears((int) config('studio.booking_horizon_years', 5))->toDateString() }}"
                                 value="{{ $selectedDate }}"
                                 class="field-input @error('date') field-input-error @enderror"
                                 required
                             >
+                            <p class="field-hint">Jadwal tersedia mulai hari ini hingga {{ (int) config('studio.booking_horizon_years', 5) }} tahun ke depan.</p>
                             @error('date')
                                 <p class="field-error" role="alert">{{ $message }}</p>
                             @enderror
@@ -724,6 +713,24 @@
                                 </dd>
                             </div>
                         </dl>
+
+                        @php
+                            $initialFacilities = $selectedPackage?->facilities ?? collect();
+                        @endphp
+                        <div
+                            id="summary-facilities-wrap"
+                            class="border-t border-cream-deep pt-4 {{ $initialFacilities->isEmpty() ? 'hidden' : '' }}"
+                        >
+                            <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Yang Anda dapatkan</p>
+                            <ul id="summary-facilities" class="mt-2 space-y-1 text-xs text-ink-soft">
+                                @foreach ($initialFacilities as $facility)
+                                    <li class="flex items-start gap-2">
+                                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sage-deep" aria-hidden="true"></span>
+                                        <span>{{ $facility->name }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
 
                         <div class="flex items-baseline justify-between gap-4 border-t-2 border-cream-deep pt-4">
                             <span class="font-semibold text-ink">Total Tagihan</span>

@@ -76,7 +76,9 @@ class ReservationController extends Controller
             ? (int) $rawPackageId
             : null;
 
-        $selectedDate = $this->resolveSelectedDate(old('date', $request->query('date')));
+        $rawDate = old('date', $request->query('date'));
+        $hasExplicitDate = is_string($rawDate) && trim($rawDate) !== '';
+        $selectedDate = $this->resolveSelectedDate($rawDate);
 
         $initialService = $selectedPackageId !== null
             ? $services->first(fn (Service $item) => $item->packages->contains('id', $selectedPackageId))
@@ -90,6 +92,18 @@ class ReservationController extends Controller
         $initialSlots = $initialService !== null
             ? $service->availableSchedulesFor($initialService->id, $selectedDate)
             : collect();
+
+        // Bila dibuka tanpa tanggal eksplisit (mis. malam hari saat semua slot hari ini sudah lewat),
+        // otomatis geser ke besok agar slot jam langsung siap dipilih.
+        if (
+            ! $hasExplicitDate
+            && $initialService !== null
+            && $selectedDate === today()->toDateString()
+            && $initialSlots->isEmpty()
+        ) {
+            $selectedDate = today()->addDay()->toDateString();
+            $initialSlots = $service->availableSchedulesFor($initialService->id, $selectedDate);
+        }
 
         $initialAllSlots = $initialService !== null
             ? $service->schedulesForDateWithStatus($initialService->id, $selectedDate)
@@ -468,18 +482,22 @@ class ReservationController extends Controller
     }
 
     /**
-     * Pastikan tanggal terpilih valid dalam format Y-m-d; jika tidak, gunakan tanggal hari ini.
+     * Pastikan tanggal terpilih valid dalam format Y-m-d serta berada dalam rentang hari ini s.d. batas pemesanan.
      */
     private function resolveSelectedDate(mixed $rawDate): string
     {
+        $today = today()->toDateString();
+        $horizonYears = max(1, (int) config('studio.booking_horizon_years', 5));
+        $maxDate = today()->addYears($horizonYears)->toDateString();
+
         if (is_string($rawDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate) === 1) {
             $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $rawDate);
 
-            if ($parsed !== false && $parsed->format('Y-m-d') === $rawDate) {
+            if ($parsed !== false && $parsed->format('Y-m-d') === $rawDate && $rawDate >= $today && $rawDate <= $maxDate) {
                 return $rawDate;
             }
         }
 
-        return today()->toDateString();
+        return $today;
     }
 }

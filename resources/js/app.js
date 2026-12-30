@@ -149,6 +149,8 @@ function initReservationForm() {
     const summaryPackagePrice = document.getElementById('summary-package-price');
     const summaryTransportFee = document.getElementById('summary-transport-fee');
     const summaryTotal = document.getElementById('summary-total');
+    const summaryFacilitiesWrap = document.getElementById('summary-facilities-wrap');
+    const summaryFacilitiesList = document.getElementById('summary-facilities');
 
     let activeFetchController = null;
 
@@ -245,6 +247,38 @@ function initReservationForm() {
 
         if (qrisAmount) {
             qrisAmount.textContent = formattedTotal;
+        }
+
+        if (summaryFacilitiesWrap && summaryFacilitiesList) {
+            const rawFacilities = selectedPackage?.dataset.facilities || '';
+            const items = rawFacilities
+                .split('|')
+                .map((item) => item.trim())
+                .filter((item) => item.length > 0);
+
+            summaryFacilitiesList.replaceChildren();
+
+            if (items.length === 0) {
+                summaryFacilitiesWrap.classList.add('hidden');
+            } else {
+                const fragment = document.createDocumentFragment();
+                items.forEach((name) => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-start gap-2';
+
+                    const dot = document.createElement('span');
+                    dot.className = 'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sage-deep';
+                    dot.setAttribute('aria-hidden', 'true');
+
+                    const label = document.createElement('span');
+                    label.textContent = name;
+
+                    li.append(dot, label);
+                    fragment.appendChild(li);
+                });
+                summaryFacilitiesList.appendChild(fragment);
+                summaryFacilitiesWrap.classList.remove('hidden');
+            }
         }
     }
 

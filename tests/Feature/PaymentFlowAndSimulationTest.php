@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\ServiceType;
+use App\Models\Facility;
 use App\Models\Package;
 use App\Models\Reservation;
 use App\Models\Schedule;
@@ -205,5 +206,64 @@ class PaymentFlowAndSimulationTest extends TestCase
 
         $this->assertSame(ReservationStatus::Cancelled, $reservation->fresh()->status);
         $this->assertSame(0, $reservation->payments()->where('status', PaymentStatus::Paid->value)->count());
+    }
+
+    public function test_kartu_paket_sederhana_dan_slot_jadwal_otomatis_tersedia_hingga_5_tahun_ke_depan(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-30 22:45:00', 'Asia/Jakarta'));
+
+        $studio = Service::create([
+            'name' => 'Studio Privat KOKOROOM',
+            'type' => ServiceType::Studio,
+            'is_active' => true,
+        ]);
+        $facility = Facility::create(['name' => 'Remote Shutter Wireless']);
+        $package = Package::create([
+            'service_id' => $studio->id,
+            'name' => 'Solo Basic',
+            'price' => 65000,
+            'duration_minutes' => 20,
+            'max_people' => 1,
+            'is_active' => true,
+        ]);
+        $package->facilities()->attach($facility->id);
+
+        // Karena pukul 22:45 seluruh slot hari ini sudah lewat, halaman otomatis menampilkan tanggal besok + slot tersedia.
+        $this->get(route('reservations.create'))
+            ->assertOk()
+            ->assertDontSee('>Fasilitas<', false)
+            ->assertSee('id="summary-facilities"', false)
+            ->assertSee('Yang Anda dapatkan')
+            ->assertSee('09:00 - 10:30')
+            ->assertSee('5 tahun ke depan');
+
+        // Tanggal 3 tahun ke depan otomatis menghasilkan slot jadwal standar.
+        $threeYearsAhead = today()->addYears(3)->toDateString();
+        $this->getJson(route('reservations.slots', [
+            'service_id' => $studio->id,
+            'date' => $threeYearsAhead,
+            'include_unavailable' => 1,
+        ]))
+            ->assertOk()
+            ->assertJsonCount(7, 'slots')
+            ->assertJsonCount(7, 'all_slots');
+
+        // Tanggal tepat 5 tahun ke depan tetap tersedia.
+        $fiveYearsAhead = today()->addYears(5)->toDateString();
+        $this->getJson(route('reservations.slots', [
+            'service_id' => $studio->id,
+            'date' => $fiveYearsAhead,
+        ]))
+            ->assertOk()
+            ->assertJsonCount(7, 'slots');
+
+        // Tanggal melebihi 5 tahun ke depan mengembalikan slot kosong.
+        $overHorizon = today()->addYears(5)->addDay()->toDateString();
+        $this->getJson(route('reservations.slots', [
+            'service_id' => $studio->id,
+            'date' => $overHorizon,
+        ]))
+            ->assertOk()
+            ->assertExactJson(['slots' => []]);
     }
 }
