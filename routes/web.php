@@ -45,6 +45,9 @@ Route::get('/lacak/{token}', [ReservationController::class, 'showTracked'])->nam
 Route::post('/lacak/{token}/bukti', [ReservationController::class, 'storeTrackedPaymentProof'])
     ->middleware('throttle:10,1')
     ->name('reservations.track.payment-proof.store');
+Route::post('/lacak/{token}/konfirmasi-simulasi', [ReservationController::class, 'simulatePayment'])
+    ->middleware('throttle:10,1')
+    ->name('reservations.payment.simulate');
 
 /*
 |--------------------------------------------------------------------------

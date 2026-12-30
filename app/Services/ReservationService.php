@@ -230,6 +230,66 @@ class ReservationService
     }
 
     /**
+     * Konfirmasi pembayaran instan pada mode simulasi demo secara atomik.
+     *
+     * @throws DomainException
+     */
+    public function simulateInstantPayment(Reservation $reservation, ?PaymentMethod $method = null): Payment
+    {
+        return DB::transaction(function () use ($reservation, $method): Payment {
+            $locked = Reservation::query()
+                ->whereKey($reservation->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status === ReservationStatus::Cancelled) {
+                throw new DomainException('Reservasi yang sudah dibatalkan tidak dapat dibayar.');
+            }
+
+            if ($locked->payments()->where('status', PaymentStatus::Paid->value)->exists()) {
+                throw new DomainException('Pembayaran untuk reservasi ini sudah lunas.');
+            }
+
+            $payment = $locked->payments()
+                ->where('status', PaymentStatus::Pending->value)
+                ->latest('id')
+                ->first();
+
+            $now = now();
+
+            if ($payment !== null) {
+                $attributes = [
+                    'status' => PaymentStatus::Paid,
+                    'paid_at' => $now,
+                    'verified_at' => $now,
+                ];
+
+                if ($method !== null) {
+                    $attributes['method'] = $method;
+                }
+
+                $payment->update($attributes);
+            } else {
+                $payment = Payment::query()->create([
+                    'reservation_id' => $locked->id,
+                    'method' => $method ?? PaymentMethod::Transfer,
+                    'amount' => $locked->total_price,
+                    'proof_file' => null,
+                    'status' => PaymentStatus::Paid,
+                    'paid_at' => $now,
+                    'verified_at' => $now,
+                ]);
+            }
+
+            if ($locked->status === ReservationStatus::Pending) {
+                $locked->update(['status' => ReservationStatus::Confirmed]);
+            }
+
+            return $payment;
+        });
+    }
+
+    /**
      * Buat kode reservasi unik dengan format BK-XXXXXX.
      */
     private function generateUniqueCode(): string

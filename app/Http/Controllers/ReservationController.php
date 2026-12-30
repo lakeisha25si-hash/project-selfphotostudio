@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\Testimonial;
 use App\Services\ReservationService;
 use DateTimeImmutable;
@@ -44,9 +45,12 @@ class ReservationController extends Controller
             ->latest('id')
             ->paginate(10);
 
-        $paymentMethods = PaymentMethod::cases();
+        $reservations->getCollection()->each(fn (Reservation $reservation): string => $reservation->ensureTrackingToken());
 
-        return view('reservations.index', compact('reservations', 'paymentMethods'));
+        $paymentMethods = PaymentMethod::cases();
+        ['bankInfo' => $bankInfo, 'qrisImageUrl' => $qrisImageUrl] = $this->paymentDisplayData();
+
+        return view('reservations.index', compact('reservations', 'paymentMethods', 'bankInfo', 'qrisImageUrl'));
     }
 
     /**
@@ -91,6 +95,8 @@ class ReservationController extends Controller
             ? $service->schedulesForDateWithStatus($initialService->id, $selectedDate)
             : collect();
 
+        ['bankInfo' => $bankInfo, 'qrisImageUrl' => $qrisImageUrl] = $this->paymentDisplayData();
+
         return view('reservations.create', compact(
             'services',
             'transportZones',
@@ -99,6 +105,8 @@ class ReservationController extends Controller
             'selectedDate',
             'initialSlots',
             'initialAllSlots',
+            'bankInfo',
+            'qrisImageUrl',
         ));
     }
 
@@ -228,8 +236,51 @@ class ReservationController extends Controller
             ->firstOrFail();
 
         $paymentMethods = PaymentMethod::cases();
+        ['bankInfo' => $bankInfo, 'qrisImageUrl' => $qrisImageUrl] = $this->paymentDisplayData();
 
-        return view('reservations.track-show', compact('reservation', 'paymentMethods'));
+        return view('reservations.track-show', compact('reservation', 'paymentMethods', 'bankInfo', 'qrisImageUrl'));
+    }
+
+    /**
+     * Konfirmasi pembayaran instan pada mode simulasi demo berdasarkan token pelacakan.
+     */
+    public function simulatePayment(
+        Request $request,
+        string $token,
+        ReservationService $service,
+    ): RedirectResponse {
+        $reservation = Reservation::query()
+            ->where('tracking_token', $token)
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            'payment_method' => ['nullable', 'string', Rule::enum(PaymentMethod::class)],
+        ], [
+            'payment_method.enum' => 'Metode pembayaran yang dipilih tidak valid.',
+        ]);
+
+        $method = filled($validated['payment_method'] ?? null)
+            ? PaymentMethod::from($validated['payment_method'])
+            : null;
+
+        try {
+            $service->simulateInstantPayment($reservation, $method);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $redirectUrl = (
+            $request->input('return_to') === 'index'
+            && $request->user() !== null
+            && $reservation->user_id === $request->user()->id
+        )
+            ? route('reservations.index')
+            : route('reservations.track.show', ['token' => $reservation->tracking_token]);
+
+        return redirect($redirectUrl)->with(
+            'success',
+            'Pembayaran berhasil dikonfirmasi (Mode Simulasi Demo)! Reservasi '.$reservation->code.' kini berstatus Dikonfirmasi.',
+        );
     }
 
     /**
@@ -347,6 +398,30 @@ class ReservationController extends Controller
         ]);
 
         return back()->with('success', 'Terima kasih! Ulasan Anda berhasil dikirim dan menunggu moderasi admin.');
+    }
+
+    /**
+     * Data tampilan pembayaran non-tunai (rekening bank dan gambar QRIS demo).
+     *
+     * @return array{bankInfo: array{bank_name: string, bank_account_name: string, bank_account_number: string}, qrisImageUrl: string}
+     */
+    private function paymentDisplayData(): array
+    {
+        $bankInfo = Setting::bankInfo();
+        if (blank($bankInfo['bank_name'] ?? null)) {
+            $bankInfo['bank_name'] = 'BCA';
+        }
+        if (blank($bankInfo['bank_account_name'] ?? null)) {
+            $bankInfo['bank_account_name'] = Setting::brandName().' Studio';
+        }
+        if (blank($bankInfo['bank_account_number'] ?? null)) {
+            $bankInfo['bank_account_number'] = '1234-5678-9012';
+        }
+
+        return [
+            'bankInfo' => $bankInfo,
+            'qrisImageUrl' => asset('images/qris-kokoroom-demo.svg'),
+        ];
     }
 
     /**

@@ -27,12 +27,6 @@ class StoreReservationRequest extends FormRequest
     {
         $isGuest = $this->user() === null;
 
-        $requiresProof = in_array(
-            $this->input('payment_method'),
-            [PaymentMethod::Transfer->value, PaymentMethod::Qris->value],
-            true,
-        );
-
         $requiresLocation = $this->selectedPackage()?->service?->type === ServiceType::OnDemand;
         $zoneKeys = array_keys(config('transport.zones', []));
 
@@ -50,13 +44,7 @@ class StoreReservationRequest extends FormRequest
             'schedule_id' => ['required', 'integer', 'exists:schedules,id'],
             'customer_note' => ['nullable', 'string', 'max:500'],
             'payment_method' => ['required', 'string', Rule::enum(PaymentMethod::class)],
-            'proof_file' => [
-                Rule::requiredIf($requiresProof),
-                'nullable',
-                'file',
-                'mimes:jpg,jpeg,png',
-                'max:2048',
-            ],
+            'proof_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
             'address' => $requiresLocation
                 ? ['required', 'string', 'min:10', 'max:500']
                 : ['nullable', 'string', 'max:500'],
@@ -180,7 +168,6 @@ class StoreReservationRequest extends FormRequest
             'customer_note.max' => 'Catatan maksimal :max karakter.',
             'payment_method.required' => 'Silakan pilih metode pembayaran.',
             'payment_method.enum' => 'Metode pembayaran yang dipilih tidak valid.',
-            'proof_file.required' => 'Bukti pembayaran wajib diunggah untuk metode Transfer Bank atau QRIS.',
             'proof_file.file' => 'Bukti pembayaran harus berupa berkas yang valid.',
             'proof_file.mimes' => 'Bukti pembayaran harus berupa gambar JPG, JPEG, atau PNG.',
             'proof_file.max' => 'Ukuran bukti pembayaran maksimal 2 MB.',
