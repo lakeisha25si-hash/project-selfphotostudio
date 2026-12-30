@@ -210,6 +210,12 @@
                                                 {{ $reservation->code }}
                                             </span>
 
+                                            @if ($reservation->isStudio())
+                                                <span class="badge badge-success">Studio</span>
+                                            @elseif ($reservation->isOnDemand())
+                                                <span class="badge badge-info">On-Demand</span>
+                                            @endif
+
                                             @if ($latestPayment)
                                                 <x-status-badge :status="$latestPayment->status" />
                                             @else
