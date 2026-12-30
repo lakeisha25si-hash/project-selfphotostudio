@@ -13,6 +13,7 @@ use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\TestimonialController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/layanan', [ServiceController::class, 'index'])->name('services.index');
 Route::get('/galeri', [GalleryController::class, 'index'])->name('gallery.index');
+Route::get('/ulasan', [TestimonialController::class, 'index'])->name('testimonials.index');
+Route::post('/ulasan', [TestimonialController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('testimonials.store');
 
 /*
 |--------------------------------------------------------------------------
@@ -112,6 +117,7 @@ Route::prefix('admin')
         Route::get('/testimoni', [AdminTestimonialController::class, 'index'])->name('testimonials.index');
         Route::patch('/testimoni/{testimonial}/toggle', [AdminTestimonialController::class, 'toggle'])->name('testimonials.toggle');
         Route::delete('/testimoni/{testimonial}', [AdminTestimonialController::class, 'destroy'])->name('testimonials.destroy');
+        Route::delete('/testimoni-dummy/hapus-semua', [AdminTestimonialController::class, 'destroyAllDummy'])->name('testimonials.dummy.destroy');
 
         Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
 

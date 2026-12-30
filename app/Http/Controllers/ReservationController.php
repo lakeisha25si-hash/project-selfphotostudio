@@ -207,9 +207,13 @@ class ReservationController extends Controller
         Testimonial::query()->create([
             'user_id' => $request->user()->id,
             'reservation_id' => $reservation->id,
+            'source' => 'reservation',
             'rating' => $validated['rating'],
             'comment' => $validated['comment'] ?? null,
+            'criticism' => $validated['criticism'] ?? null,
+            'suggestion' => $validated['suggestion'] ?? null,
             'is_published' => false,
+            'is_dummy' => false,
         ]);
 
         return back()->with('success', 'Terima kasih! Ulasan Anda berhasil dikirim dan menunggu moderasi admin.');
