@@ -89,7 +89,7 @@
                     </div>
                 </x-card>
             @else
-                <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div class="flex flex-wrap items-stretch justify-center gap-6">
                     @foreach ($galleries as $gallery)
                         @php
                             $previewImages = $gallery->relationLoaded('images') ? $gallery->images->take(4) : collect();
@@ -98,7 +98,7 @@
                             $photoCount = $gallery->images_count ?? ($gallery->relationLoaded('images') ? $gallery->images->count() : 0);
                         @endphp
 
-                        <x-card class="reveal flex h-full flex-col overflow-hidden p-0">
+                        <x-card class="reveal flex w-full flex-col overflow-hidden p-0 md:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)]">
                             <!-- IMAGE SLOT: gallery_fallback | Posisi: Cover album halaman galeri | Rasio: 4:3 | Sumber: config('assets.slots.gallery_fallback') -->
                             <x-photo
                                 :src="$galleryCover"

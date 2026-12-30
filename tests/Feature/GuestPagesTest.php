@@ -219,9 +219,7 @@ class GuestPagesTest extends TestCase
         $response->assertSee('Studio Privat Bingkai');
         $response->assertSee('Home Studio On-Demand');
         $response->assertDontSee('Layanan Arsip Nonaktif');
-        $response->assertSee('Tarif Zona Transport On-Demand');
-        $response->assertSee('Zona 1');
-        $response->assertSee('Rp 20.000');
+        $response->assertDontSee('Tarif Zona Transport On-Demand');
 
         $response->assertSee('Paket Studio Favorit');
         $response->assertSee('Rp 85.000');

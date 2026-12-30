@@ -1,5 +1,5 @@
 @php
-    $hasFlash = session('success') || session('error') || session('status');
+    $hasFlash = session('success') || session('error') || session('status') || session('info');
 @endphp
 
 @if ($hasFlash)
@@ -14,6 +14,10 @@
 
         @if (session('status'))
             <x-alert type="info">{{ session('status') }}</x-alert>
+        @endif
+
+        @if (session('info'))
+            <x-alert type="info">{{ session('info') }}</x-alert>
         @endif
     </div>
 @endif

@@ -10,6 +10,7 @@ use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Service;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -19,18 +20,38 @@ class GalleryController extends Controller
     /**
      * Tampilkan daftar album galeri beserta foto-fotonya.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
+        $rawFilter = $request->query('filter', 'all');
+        $selectedFilter = is_string($rawFilter) && in_array($rawFilter, ['all', 'real', 'dummy', 'draft'], true)
+            ? $rawFilter
+            : 'all';
+
         $services = Service::query()->orderBy('id')->get();
 
-        $galleries = Gallery::query()
-            ->with(['service', 'images' => fn ($q) => $q->latest('id')])
+        $galleriesQuery = Gallery::query()
+            ->with(['service', 'images' => fn ($q) => $q->latest('id')]);
+
+        if ($selectedFilter === 'real') {
+            $galleriesQuery->real();
+        } elseif ($selectedFilter === 'dummy') {
+            $galleriesQuery->dummy();
+        } elseif ($selectedFilter === 'draft') {
+            $galleriesQuery->where('is_published', false);
+        }
+
+        $galleries = $galleriesQuery
             ->latest('id')
-            ->paginate(8);
+            ->paginate(8)
+            ->withQueryString();
+
+        $dummyCount = Gallery::query()->dummy()->count();
 
         return view('admin.galleries.index', compact(
             'services',
             'galleries',
+            'selectedFilter',
+            'dummyCount',
         ));
     }
 
@@ -51,12 +72,16 @@ class GalleryController extends Controller
             $storedImagePaths[] = $imageFile->store('gallery-images', 'public');
         }
 
-        DB::transaction(function () use ($validated, $coverImagePath, $storedImagePaths): void {
+        $isPublished = $request->has('is_published') ? $request->boolean('is_published') : true;
+
+        DB::transaction(function () use ($validated, $coverImagePath, $storedImagePaths, $isPublished): void {
             $gallery = Gallery::query()->create([
                 'service_id' => $validated['service_id'] ?? null,
                 'title' => $validated['title'],
                 'description' => $validated['description'] ?? null,
                 'cover_image' => $coverImagePath,
+                'is_published' => $isPublished,
+                'is_dummy' => false,
             ]);
 
             foreach ($storedImagePaths as $imagePath) {
@@ -85,18 +110,37 @@ class GalleryController extends Controller
             $coverImagePath = $request->file('cover_image')->store('galleries', 'public');
         }
 
-        $gallery->update([
+        $data = [
             'service_id' => $validated['service_id'] ?? null,
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
             'cover_image' => $coverImagePath,
-        ]);
+        ];
+
+        if ($request->has('is_published')) {
+            $data['is_published'] = $request->boolean('is_published');
+        }
+
+        $gallery->update($data);
 
         if ($request->hasFile('cover_image')) {
             $this->deletePublicFile($oldCoverImage);
         }
 
         return back()->with('success', 'Album galeri berhasil diperbarui.');
+    }
+
+    /**
+     * Ubah status publikasi album galeri antara tampil di publik dan draf.
+     */
+    public function togglePublished(Gallery $gallery): RedirectResponse
+    {
+        $nextState = ! $gallery->is_published;
+        $gallery->update(['is_published' => $nextState]);
+
+        $statusLabel = $nextState ? 'dipublikasikan' : 'disimpan sebagai draf';
+
+        return back()->with('success', "Status album galeri berhasil diubah menjadi {$statusLabel}.");
     }
 
     /**
@@ -116,6 +160,48 @@ class GalleryController extends Controller
         }
 
         return back()->with('success', 'Album galeri beserta seluruh fotonya berhasil dihapus.');
+    }
+
+    /**
+     * Hapus seluruh album galeri dummy beserta relasi foto dan berkas unggahan lokalnya.
+     */
+    public function destroyAllDummy(): RedirectResponse
+    {
+        $result = DB::transaction(function (): array {
+            $dummyGalleries = Gallery::query()
+                ->dummy()
+                ->with('images')
+                ->get();
+
+            if ($dummyGalleries->isEmpty()) {
+                return ['count' => 0, 'paths' => []];
+            }
+
+            $paths = [];
+
+            foreach ($dummyGalleries as $gallery) {
+                $paths[] = $gallery->cover_image;
+
+                foreach ($gallery->images as $image) {
+                    $paths[] = $image->image_path;
+                }
+
+                $gallery->images()->delete();
+                $gallery->delete();
+            }
+
+            return ['count' => $dummyGalleries->count(), 'paths' => $paths];
+        });
+
+        if ($result['count'] === 0) {
+            return back()->with('info', 'Tidak ada album galeri dummy yang perlu dihapus.');
+        }
+
+        foreach ($result['paths'] as $path) {
+            $this->deletePublicFile($path);
+        }
+
+        return back()->with('success', "{$result['count']} album galeri dummy berhasil dihapus.");
     }
 
     /**
@@ -161,11 +247,11 @@ class GalleryController extends Controller
     }
 
     /**
-     * Hapus file lokal pada disk public bila bukan URL eksternal.
+     * Hapus file lokal pada disk public bila bukan URL eksternal maupun aset statis publik.
      */
     private function deletePublicFile(?string $path): void
     {
-        if (filled($path) && ! str_starts_with($path, 'http')) {
+        if (filled($path) && ! str_starts_with($path, 'http') && ! str_starts_with($path, '/')) {
             Storage::disk('public')->delete($path);
         }
     }

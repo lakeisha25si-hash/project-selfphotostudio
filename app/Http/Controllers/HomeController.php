@@ -30,6 +30,7 @@ class HomeController extends Controller
             ->get();
 
         $galleries = Gallery::query()
+            ->published()
             ->with(['service', 'images'])
             ->latest()
             ->take(6)
