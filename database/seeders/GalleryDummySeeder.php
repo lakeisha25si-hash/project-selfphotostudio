@@ -111,7 +111,7 @@ class GalleryDummySeeder extends Seeder
                         'caption' => 'Potret hangat seluruh anggota keluarga di rumah sendiri',
                     ],
                     [
-                        'image_path' => '/images/demo/family-3.jpg',
+                        'image_path' => '/images/demo/family-4.jpg',
                         'caption' => 'Suasana santai tanpa harus bepergian ke luar rumah',
                     ],
                 ],
