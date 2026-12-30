@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'Dashboard') | Panel Admin {{ config('app.name') }}</title>
+    <title>@yield('title', 'Dashboard') | Panel Admin {{ $brandName ?? config('app.name') }}</title>
 
     <script>document.documentElement.classList.add('js');</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -28,17 +28,7 @@
             </div>
 
             <nav id="admin-menu" class="hidden px-3 pb-4 lg:block" aria-label="Menu admin">
-                <p class="px-3 pb-2 text-xs font-bold uppercase tracking-widest text-ink-soft">Panel Admin</p>
-
-                <div class="flex flex-col gap-1">
-                    <x-nav-link variant="side" route="admin.dashboard">Dashboard</x-nav-link>
-                    <x-nav-link variant="side" route="admin.reservations.index" pattern="admin.reservations.*">Reservasi</x-nav-link>
-                    <x-nav-link variant="side" route="admin.packages.index" pattern="admin.packages.*">Layanan &amp; paket</x-nav-link>
-                    <x-nav-link variant="side" route="admin.schedules.index" pattern="admin.schedules.*">Jadwal</x-nav-link>
-                    <x-nav-link variant="side" route="admin.galleries.index" pattern="admin.galleries.*">Galeri</x-nav-link>
-                    <x-nav-link variant="side" route="admin.testimonials.index" pattern="admin.testimonials.*">Testimoni</x-nav-link>
-                    <x-nav-link variant="side" route="admin.reports.index" pattern="admin.reports.*">Laporan</x-nav-link>
-                </div>
+                @include('layouts.partials.admin-sidebar')
             </nav>
         </aside>
 
@@ -65,7 +55,7 @@
             </main>
 
             <footer class="border-t-2 border-cream-deep px-4 py-4 text-xs text-ink-soft sm:px-8">
-                {{ config('app.name') }} Self Photo Studio &middot; Panel admin
+                {{ $brandName ?? config('app.name') }} Self Photo Studio &middot; Panel admin
             </footer>
         </div>
     </div>

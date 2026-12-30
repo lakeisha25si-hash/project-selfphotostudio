@@ -59,7 +59,7 @@
     {{-- 1. Hero --}}
     <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 md:py-20">
         <div class="reveal">
-            <p class="inline-flex items-center gap-2 rounded-full border border-sage-deep/20 bg-sage-soft px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-sage-deep">
+            <p class="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-petal/70 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-ink">
                 Self photo studio &bull; Tanpa fotografer
             </p>
 
@@ -68,7 +68,7 @@
             </h1>
 
             <p class="mt-5 max-w-lg text-base text-ink-soft sm:text-lg">
-                Bingkai adalah layanan self photo murni &mdash; bukan jasa fotografer. Pegang remote shutter di ruang studio privat atau minta tim kami memasang peralatan lengkap langsung di rumahmu.
+                {{ $brandName ?? config('app.name') }} adalah layanan self photo murni &mdash; bukan jasa fotografer. Pegang remote shutter di ruang studio privat atau minta tim kami memasang peralatan lengkap langsung di rumahmu.
             </p>
 
             <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -95,6 +95,7 @@
                 :alt="$resolveSlotAlt('hero_primary', 'Pelanggan berfoto santai di ruang self photo studio menggunakan remote shutter')"
                 tone="sage"
                 ratio="4 / 5"
+                data-parallax="12"
                 class="rounded-card border-2 border-ink shadow-pop"
             />
 
@@ -104,13 +105,14 @@
                 :alt="$resolveSlotAlt('hero_secondary', 'Sesi foto kelompok di depan backdrop minimalis dengan pencahayaan studio')"
                 tone="blush"
                 ratio="4 / 5"
+                data-parallax="-12"
                 class="mt-8 rounded-card border-2 border-ink"
             />
         </div>
     </section>
 
     {{-- 2. Ticker keunggulan --}}
-    <section class="border-y-2 border-ink bg-sage-deep py-4 text-cream" aria-label="Keunggulan layanan Bingkai">
+    <section class="border-y-2 border-ink bg-sage-deep py-4 text-cream" aria-label="Keunggulan layanan {{ $brandName ?? config('app.name') }}">
         <div class="ticker-wrap">
             <div class="ticker-track font-display text-base font-bold tracking-tight sm:text-lg">
                 @php
@@ -126,7 +128,7 @@
                     @foreach ($highlights as $item)
                         <span class="inline-flex items-center gap-4 whitespace-nowrap">
                             <span>{{ $item }}</span>
-                            <span class="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span>
+                            <span class="inline-block h-2 w-2 rounded-full bg-lovely" aria-hidden="true"></span>
                         </span>
                     @endforeach
                 </div>
@@ -135,7 +137,7 @@
                     @foreach ($highlights as $item)
                         <span class="inline-flex items-center gap-4 whitespace-nowrap">
                             <span>{{ $item }}</span>
-                            <span class="inline-block h-2 w-2 rounded-full bg-accent"></span>
+                            <span class="inline-block h-2 w-2 rounded-full bg-lovely"></span>
                         </span>
                     @endforeach
                 </div>
@@ -170,7 +172,7 @@
                         $serviceImage = $resolveMedia($service->thumbnail, $fallbackSlot);
                     @endphp
 
-                    <x-card class="reveal flex h-full flex-col overflow-hidden p-0">
+                    <x-card class="reveal stagger-item group flex h-full flex-col overflow-hidden p-0" style="--stagger-index: {{ $loop->index }};">
                         @if ($isOnDemand)
                             <!-- IMAGE SLOT: service_on_demand | Posisi: Kartu layanan On-Demand | Rasio: 16:9 | Sumber: config('assets.slots.service_on_demand') -->
                         @else
@@ -181,7 +183,7 @@
                             :alt="$service->name"
                             :tone="$isOnDemand ? 'blush' : 'sage'"
                             ratio="16 / 9"
-                            class="border-b-2 border-cream-deep"
+                            class="photo-zoom border-b-2 border-cream-deep"
                         />
 
                         <div class="flex flex-1 flex-col p-6">
@@ -318,14 +320,14 @@
                             : route('services.index', array_filter(['type' => $package->service?->type?->value]));
                     @endphp
 
-                    <x-card :featured="$loop->first" class="reveal flex h-full flex-col overflow-hidden p-0">
+                    <x-card :featured="$loop->first" class="reveal stagger-item group flex h-full flex-col overflow-hidden p-0" style="--stagger-index: {{ $loop->index }};">
                         <!-- IMAGE SLOT: package_fallback | Posisi: Kartu paket populer | Rasio: 4:3 | Sumber: config('assets.slots.package_fallback') -->
                         <x-photo
                             :src="$packageImage"
                             :alt="$package->name"
                             :tone="$loop->even ? 'blush' : 'sage'"
                             ratio="4 / 3"
-                            class="border-b-2 border-cream-deep"
+                            class="photo-zoom border-b-2 border-cream-deep"
                         />
 
                         <div class="flex flex-1 flex-col p-6">
@@ -412,7 +414,7 @@
                         </div>
                         <div class="p-6 md:col-span-2">
                             <p class="text-xs font-bold uppercase tracking-widest text-sage-soft">Suasana Sesi</p>
-                            <h3 class="mt-2 text-sub font-bold text-cream">Intip cara kerja self photo di Bingkai</h3>
+                            <h3 class="mt-2 text-sub font-bold text-cream">Intip cara kerja self photo di {{ $brandName ?? config('app.name') }}</h3>
                             <p class="mt-2 text-sm text-cream/80">
                                 Pencahayaan sudah kami atur agar kamu tinggal menekan remote shutter dan menikmati momen bersama orang terdekat.
                             </p>
@@ -444,7 +446,7 @@
                                 :alt="$gallery->title"
                                 :tone="$loop->even ? 'sand' : 'sage'"
                                 ratio="4 / 3"
-                                class="border-b-2 border-cream-deep transition duration-300 group-hover:scale-[1.02]"
+                                class="photo-zoom border-b-2 border-cream-deep"
                             />
 
                             <div class="flex flex-1 flex-col p-5">
@@ -477,7 +479,7 @@
         <div class="reveal max-w-2xl">
             <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Cerita Pelanggan</p>
             <h2 id="heading-testimoni" class="mt-2 text-heading font-bold text-ink sm:text-title">
-                Pengalaman mereka berfoto di Bingkai
+                Pengalaman mereka berfoto di {{ $brandName ?? config('app.name') }}
             </h2>
         </div>
 
@@ -512,7 +514,7 @@
 
                         <div class="mt-5 border-t border-cream-deep pt-4">
                             <p class="font-display text-sm font-bold text-ink">
-                                {{ $testimonial->user?->name ?? 'Pelanggan Bingkai' }}
+                                {{ $testimonial->user?->name ?? 'Pelanggan '.($brandName ?? config('app.name')) }}
                             </p>
                             @if ($testimonial->reservation?->package)
                                 <p class="text-xs text-ink-soft">

@@ -14,10 +14,24 @@
             <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
                 <div class="rounded-xl border-2 border-cream-deep bg-sage p-4 text-xs font-semibold text-ink">sage</div>
                 <div class="rounded-xl bg-sage-deep p-4 text-xs font-semibold text-white">sage-deep</div>
-                <div class="rounded-xl bg-sage-soft p-4 text-xs font-semibold">sage-soft</div>
+                <div class="rounded-xl bg-sage-soft p-4 text-xs font-semibold text-ink">sage-soft</div>
                 <div class="rounded-xl bg-accent p-4 text-xs font-semibold text-white">accent</div>
-                <div class="rounded-xl border-2 border-cream-deep bg-cream p-4 text-xs font-semibold">cream</div>
+                <div class="rounded-xl border-2 border-cream-deep bg-cream p-4 text-xs font-semibold text-ink">cream</div>
                 <div class="rounded-xl bg-ink p-4 text-xs font-semibold text-cream">ink</div>
+            </div>
+
+            <h3 class="mt-6 text-sub font-bold">Palet Resmi KOKOROOM</h3>
+            <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div class="rounded-xl border-2 border-cream-deep bg-pearl p-4 text-xs font-semibold text-espresso">pearl</div>
+                <div class="rounded-xl border-2 border-cream-deep bg-ivory p-4 text-xs font-semibold text-espresso">ivory</div>
+                <div class="rounded-xl bg-beige p-4 text-xs font-semibold text-espresso">beige</div>
+                <div class="rounded-xl bg-rose p-4 text-xs font-semibold text-espresso">rose</div>
+                <div class="rounded-xl bg-lovely p-4 text-xs font-semibold text-espresso">lovely</div>
+                <div class="rounded-xl bg-petal p-4 text-xs font-semibold text-espresso">petal</div>
+                <div class="rounded-xl bg-divine p-4 text-xs font-semibold text-pearl">divine</div>
+                <div class="rounded-xl bg-espresso p-4 text-xs font-semibold text-pearl">espresso</div>
+                <div class="rounded-xl bg-taupe p-4 text-xs font-semibold text-espresso">taupe</div>
+                <div class="rounded-xl bg-kokoroom-sage p-4 text-xs font-semibold text-espresso">kokoroom-sage</div>
             </div>
         </section>
 

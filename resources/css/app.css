@@ -15,31 +15,45 @@
     --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
 
+    /* Palet Resmi KOKOROOM */
+    --color-pearl: #fff8f3;
+    --color-ivory: #f4f0e6;
+    --color-beige: #ddd0be;
+    --color-rose: #fedfdd;
+    --color-lovely: #ffaed5;
+    --color-lovely-deep: #b8447a;
+    --color-petal: #e0de90;
+    --color-divine: #5b4b45;
+    --color-espresso: #42382e;
+    --color-taupe: #a59684;
+    --color-taupe-deep: #6f5f58;
+    --color-kokoroom-sage: #a3a897;
+
     /* Identitas */
-    --color-sage: #6f8579;
-    --color-sage-deep: #3e5247;
-    --color-sage-soft: #dde5de;
-    --color-accent: #c92f16;
-    --color-accent-deep: #a82410;
-    --color-accent-soft: #f9e4df;
+    --color-sage: #a3a897;
+    --color-sage-deep: #5b4b45;
+    --color-sage-soft: #fedfdd;
+    --color-accent: #c44d85;
+    --color-accent-deep: #9e3868;
+    --color-accent-soft: #fedfdd;
 
     /* Netral */
-    --color-cream: #f6f3ec;
-    --color-cream-deep: #ebe6d8;
-    --color-paper: #fcfbf7;
-    --color-ink: #1f2a25;
-    --color-ink-soft: #55625b;
+    --color-cream: #fff8f3;
+    --color-cream-deep: #ddd0be;
+    --color-paper: #faf5ee;
+    --color-ink: #42382e;
+    --color-ink-soft: #6f5f58;
 
     /* Status */
-    --color-warn-soft: #fbefc9;
-    --color-warn-ink: #6b4a00;
-    --color-info-soft: #dbe7f3;
-    --color-info-ink: #1f4a73;
-    --color-ok-soft: #dcefe0;
-    --color-ok-ink: #1f5a32;
+    --color-warn-soft: #f6f4cf;
+    --color-warn-ink: #5b4b45;
+    --color-info-soft: #f0e8f5;
+    --color-info-ink: #533b63;
+    --color-ok-soft: #e6ebe0;
+    --color-ok-ink: #3c4d38;
 
     --radius-card: 1.25rem;
-    --shadow-pop: 4px 4px 0 0 var(--color-accent);
+    --shadow-pop: 4px 4px 0 0 #ffaed5;
 
     /* Skala heading: 64 / 44 / 32 / 22 */
     --text-display: 4rem;
@@ -225,6 +239,10 @@
         transform 0.6s ease;
 }
 
+.js .reveal.stagger-item {
+    transition-delay: calc(var(--stagger-index, 0) * 80ms);
+}
+
 .js .reveal.is-visible {
     opacity: 1;
     transform: none;
@@ -235,6 +253,63 @@
         opacity: 1;
         transform: none;
         transition: none;
+    }
+
+    .js .reveal.stagger-item {
+        transition-delay: 0s;
+    }
+}
+
+/* Shrinking header saat scroll */
+header[data-shrink-header] {
+    transition:
+        box-shadow 0.25s ease,
+        background-color 0.25s ease;
+}
+
+header[data-shrink-header] > div {
+    transition: padding 0.25s ease;
+}
+
+header[data-shrink-header].is-scrolled {
+    box-shadow: 0 8px 24px -18px rgb(66 56 46 / 35%);
+    background-color: rgb(255 248 243 / 98%);
+}
+
+header[data-shrink-header].is-scrolled > div {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+/* Parallax hero halus */
+[data-parallax] {
+    transition: transform 0.15s ease-out;
+    will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-parallax] {
+        transform: none !important;
+        transition: none;
+    }
+}
+
+/* Photo zoom lembut saat hover kartu */
+.photo-zoom img {
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .photo-zoom img {
+    transform: scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .photo-zoom img {
+        transition: none;
+    }
+
+    .group:hover .photo-zoom img {
+        transform: none;
     }
 }
 

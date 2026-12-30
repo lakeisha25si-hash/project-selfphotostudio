@@ -397,6 +397,66 @@ function initReservationForm() {
     syncPaymentRequirement();
 }
 
+function initShrinkingHeader() {
+    const header = document.querySelector('header[data-shrink-header]');
+
+    if (!header) {
+        return;
+    }
+
+    const update = () => {
+        header.classList.toggle('is-scrolled', window.scrollY > 24);
+    };
+
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+}
+
+function initParallax() {
+    const items = document.querySelectorAll('[data-parallax]');
+
+    if (items.length === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    let ticking = false;
+
+    const update = () => {
+        ticking = false;
+
+        if (window.innerWidth < 768) {
+            items.forEach((item) => {
+                item.style.transform = 'none';
+            });
+
+            return;
+        }
+
+        const viewportCenter = window.innerHeight / 2;
+
+        items.forEach((item) => {
+            const strength = Number.parseFloat(item.dataset.parallax || '0');
+            const rect = item.getBoundingClientRect();
+            const itemCenter = rect.top + rect.height / 2;
+            const progress = Math.max(-1, Math.min(1, (itemCenter - viewportCenter) / window.innerHeight));
+            const offset = progress * strength;
+
+            item.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
+        });
+    };
+
+    const requestTick = () => {
+        if (!ticking) {
+            ticking = true;
+            window.requestAnimationFrame(update);
+        }
+    };
+
+    update();
+    window.addEventListener('scroll', requestTick, { passive: true });
+    window.addEventListener('resize', requestTick, { passive: true });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initToggles();
     initPasswordToggle();
@@ -404,4 +464,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initReveal();
     initLoadingForms();
     initReservationForm();
+    initShrinkingHeader();
+    initParallax();
 });
