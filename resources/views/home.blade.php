@@ -467,12 +467,34 @@
     </section>
 
     {{-- 7. Testimoni terpublikasi --}}
+    @php
+        $realRatingSummary = $realRatingSummary ?? ['average' => null, 'count' => 0];
+        $realRatingCount = (int) ($realRatingSummary['count'] ?? 0);
+        $realRatingAverage = isset($realRatingSummary['average']) && $realRatingSummary['average'] !== null
+            ? (float) $realRatingSummary['average']
+            : null;
+    @endphp
     <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20" aria-labelledby="heading-testimoni">
-        <div class="reveal max-w-2xl">
-            <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Cerita Pelanggan</p>
-            <h2 id="heading-testimoni" class="mt-2 text-heading font-bold text-ink sm:text-title">
-                Pengalaman mereka berfoto di {{ $brandName ?? config('app.name') }}
-            </h2>
+        <div class="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div class="max-w-2xl">
+                <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Cerita Pelanggan</p>
+                <h2 id="heading-testimoni" class="mt-2 text-heading font-bold text-ink sm:text-title">
+                    Pengalaman mereka berfoto di {{ $brandName ?? config('app.name') }}
+                </h2>
+
+                @if ($realRatingCount > 0 && $realRatingAverage !== null)
+                    <p class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-cream-deep bg-paper px-3.5 py-1.5 text-xs font-semibold text-ink">
+                        <svg class="h-4 w-4 fill-accent text-accent" viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 00-.364 1.118l1.287 3.958c.3.921-.755 1.688-1.54 1.118l-3.367-2.447a1 1 0 00-1.175 0l-3.367 2.447c-.784.57-1.838-.197-1.539-1.118l1.286-3.958a1 1 0 00-.364-1.118L2.07 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.28-3.958z" />
+                        </svg>
+                        <span>{{ number_format($realRatingAverage, 1) }} / 5 dari {{ $realRatingCount }} ulasan asli</span>
+                    </p>
+                @endif
+            </div>
+
+            <x-button :href="route('testimonials.index')" variant="secondary" size="sm" class="shrink-0">
+                Tulis ulasan &amp; saran
+            </x-button>
         </div>
 
         @if ($testimonials->isEmpty())
@@ -488,16 +510,26 @@
                     @endphp
 
                     <x-card class="reveal flex h-full flex-col">
-                        <div class="flex items-center gap-1 text-accent" role="img" aria-label="Rating {{ $rating }} dari 5">
-                            @for ($i = 1; $i <= 5; $i++)
-                                <svg
-                                    class="h-4 w-4 {{ $i <= $rating ? 'fill-current' : 'fill-cream-deep text-cream-deep' }}"
-                                    viewBox="0 0 20 20"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 00-.364 1.118l1.287 3.958c.3.921-.755 1.688-1.54 1.118l-3.367-2.447a1 1 0 00-1.175 0l-3.367 2.447c-.784.57-1.838-.197-1.539-1.118l1.286-3.958a1 1 0 00-.364-1.118L2.07 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.28-3.958z" />
-                                </svg>
-                            @endfor
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1 text-accent" role="img" aria-label="Rating {{ $rating }} dari 5">
+                                @for ($i = 1; $i <= 5; $i++)
+                                    <svg
+                                        class="h-4 w-4 {{ $i <= $rating ? 'fill-current' : 'fill-cream-deep text-cream-deep' }}"
+                                        viewBox="0 0 20 20"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 00-.364 1.118l1.287 3.958c.3.921-.755 1.688-1.54 1.118l-3.367-2.447a1 1 0 00-1.175 0l-3.367 2.447c-.784.57-1.838-.197-1.539-1.118l1.286-3.958a1 1 0 00-.364-1.118L2.07 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.28-3.958z" />
+                                    </svg>
+                                @endfor
+                            </div>
+
+                            @if ($testimonial->is_dummy)
+                                <span class="badge badge-neutral">Contoh Ulasan</span>
+                            @elseif ($testimonial->isFromReservation())
+                                <span class="badge badge-success">Pelanggan Terverifikasi</span>
+                            @else
+                                <span class="badge badge-info">Pengunjung Publik</span>
+                            @endif
                         </div>
 
                         <blockquote class="mt-4 flex-1 text-sm text-ink">
@@ -506,7 +538,7 @@
 
                         <div class="mt-5 border-t border-cream-deep pt-4">
                             <p class="font-display text-sm font-bold text-ink">
-                                {{ $testimonial->user?->name ?? 'Pelanggan '.($brandName ?? config('app.name')) }}
+                                {{ $testimonial->displayAuthorName() }}
                             </p>
                             @if ($testimonial->reservation?->package)
                                 <p class="text-xs text-ink-soft">

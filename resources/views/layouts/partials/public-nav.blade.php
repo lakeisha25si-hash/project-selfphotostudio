@@ -1,6 +1,7 @@
 <x-nav-link route="home">Beranda</x-nav-link>
 <x-nav-link route="services.index">Layanan</x-nav-link>
 <x-nav-link route="gallery.index">Galeri</x-nav-link>
+<x-nav-link route="testimonials.index">Ulasan</x-nav-link>
 
 @auth
     @if (auth()->user()->isAdmin())
