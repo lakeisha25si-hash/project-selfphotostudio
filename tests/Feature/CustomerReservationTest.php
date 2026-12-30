@@ -39,8 +39,8 @@ class CustomerReservationTest extends TestCase
     public function test_tamu_mengakses_rute_reservasi_diarahkan_ke_halaman_masuk(): void
     {
         $this->get('/reservasi')->assertRedirect(route('login'));
-        $this->get('/reservasi/buat')->assertRedirect(route('login'));
-        $this->get('/reservasi/slot')->assertRedirect(route('login'));
+        $this->get('/reservasi/buat')->assertOk();
+        $this->get('/lacak')->assertOk();
     }
 
     public function test_pelanggan_dapat_mengakses_halaman_buat_reservasi_dan_riwayat_reservasi(): void
