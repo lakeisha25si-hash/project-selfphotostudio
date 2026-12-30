@@ -9,10 +9,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'code',
+    'tracking_token',
     'user_id',
+    'customer_name',
+    'customer_email',
+    'customer_phone',
     'package_id',
     'schedule_id',
     'total_price',
@@ -71,5 +76,57 @@ class Reservation extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->whereIn('status', ReservationStatus::activeValues());
+    }
+
+    /**
+     * Nama pelanggan yang ditampilkan (pengguna terdaftar atau tamu).
+     */
+    public function displayCustomerName(): string
+    {
+        return $this->user?->name ?? $this->customer_name ?? 'Pelanggan';
+    }
+
+    /**
+     * Email pelanggan yang ditampilkan (pengguna terdaftar atau tamu).
+     */
+    public function displayCustomerEmail(): ?string
+    {
+        return $this->user?->email ?? $this->customer_email;
+    }
+
+    /**
+     * Nomor telepon pelanggan yang ditampilkan (pengguna terdaftar atau tamu).
+     */
+    public function displayCustomerPhone(): ?string
+    {
+        return $this->user?->phone ?? $this->customer_phone;
+    }
+
+    /**
+     * Tentukan apakah reservasi dibuat tanpa akun pengguna (tamu).
+     */
+    public function isGuestBooking(): bool
+    {
+        return $this->user_id === null;
+    }
+
+    /**
+     * Pastikan reservasi memiliki token pelacakan unik dan simpan ke basis data bila belum ada.
+     */
+    public function ensureTrackingToken(): string
+    {
+        if (filled($this->tracking_token)) {
+            return $this->tracking_token;
+        }
+
+        $token = Str::random(40);
+
+        while (static::query()->where('tracking_token', $token)->exists()) {
+            $token = Str::random(40);
+        }
+
+        $this->update(['tracking_token' => $token]);
+
+        return $token;
     }
 }
