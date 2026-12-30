@@ -10,10 +10,12 @@ use App\Http\Requests\Reservation\StoreReservationRequest;
 use App\Http\Requests\Reservation\StoreTestimonialRequest;
 use App\Models\Payment;
 use App\Models\Reservation;
+use App\Models\ReservationResultFile;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Testimonial;
+use App\Services\ReservationNotificationService;
 use App\Services\ReservationService;
 use DateTimeImmutable;
 use DomainException;
@@ -41,6 +43,7 @@ class ReservationController extends Controller
                 'location',
                 'payments' => fn ($q) => $q->latest('id'),
                 'testimonial',
+                'resultFiles',
             ])
             ->latest('id')
             ->paginate(10);
@@ -49,8 +52,17 @@ class ReservationController extends Controller
 
         $paymentMethods = PaymentMethod::cases();
         ['bankInfo' => $bankInfo, 'qrisImageUrl' => $qrisImageUrl] = $this->paymentDisplayData();
+        $studioAddress = Setting::studioAddress();
+        $arrivalPolicy = Setting::arrivalPolicy();
 
-        return view('reservations.index', compact('reservations', 'paymentMethods', 'bankInfo', 'qrisImageUrl'));
+        return view('reservations.index', compact(
+            'reservations',
+            'paymentMethods',
+            'bankInfo',
+            'qrisImageUrl',
+            'studioAddress',
+            'arrivalPolicy',
+        ));
     }
 
     /**
@@ -161,8 +173,11 @@ class ReservationController extends Controller
     /**
      * Simpan reservasi baru dari formulir pelanggan atau tamu tanpa login.
      */
-    public function store(StoreReservationRequest $request, ReservationService $service): RedirectResponse
-    {
+    public function store(
+        StoreReservationRequest $request,
+        ReservationService $service,
+        ReservationNotificationService $notifier,
+    ): RedirectResponse {
         try {
             $reservation = $service->createReservation(
                 $request->user(),
@@ -174,6 +189,8 @@ class ReservationController extends Controller
                 ->withInput()
                 ->with('error', $e->getMessage());
         }
+
+        $notifier->notifyCreated($reservation);
 
         if ($request->user() === null) {
             $token = $reservation->ensureTrackingToken();
@@ -246,13 +263,23 @@ class ReservationController extends Controller
                 'schedule',
                 'location',
                 'payments' => fn ($q) => $q->latest('id'),
+                'resultFiles',
             ])
             ->firstOrFail();
 
         $paymentMethods = PaymentMethod::cases();
         ['bankInfo' => $bankInfo, 'qrisImageUrl' => $qrisImageUrl] = $this->paymentDisplayData();
+        $studioAddress = Setting::studioAddress();
+        $arrivalPolicy = Setting::arrivalPolicy();
 
-        return view('reservations.track-show', compact('reservation', 'paymentMethods', 'bankInfo', 'qrisImageUrl'));
+        return view('reservations.track-show', compact(
+            'reservation',
+            'paymentMethods',
+            'bankInfo',
+            'qrisImageUrl',
+            'studioAddress',
+            'arrivalPolicy',
+        ));
     }
 
     /**
@@ -262,6 +289,7 @@ class ReservationController extends Controller
         Request $request,
         string $token,
         ReservationService $service,
+        ReservationNotificationService $notifier,
     ): RedirectResponse {
         $reservation = Reservation::query()
             ->where('tracking_token', $token)
@@ -282,6 +310,8 @@ class ReservationController extends Controller
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
+
+        $notifier->notifyPaymentConfirmed($reservation->fresh());
 
         $redirectUrl = (
             $request->input('return_to') === 'index'
@@ -380,6 +410,26 @@ class ReservationController extends Controller
         );
 
         return Storage::disk('local')->response($payment->proof_file);
+    }
+
+    /**
+     * Unduh berkas hasil foto privat melalui URL bertanda tangan valid, admin, atau pemilik reservasi.
+     */
+    public function downloadResultFile(
+        Request $request,
+        Reservation $reservation,
+        ReservationResultFile $result,
+    ): StreamedResponse {
+        abort_unless($result->reservation_id === $reservation->id, 404);
+
+        $user = $request->user();
+        $isAuthorized = $request->hasValidSignature()
+            || ($user !== null && ($user->isAdmin() || $reservation->user_id === $user->id));
+
+        abort_unless($isAuthorized, 403, 'Anda tidak memiliki akses untuk mengunduh berkas hasil foto ini.');
+        abort_unless(Storage::disk('local')->exists($result->file_path), 404);
+
+        return Storage::disk('local')->download($result->file_path, $result->original_name);
     }
 
     /**

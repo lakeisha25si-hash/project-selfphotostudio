@@ -48,6 +48,8 @@ Route::post('/lacak/{token}/bukti', [ReservationController::class, 'storeTracked
 Route::post('/lacak/{token}/konfirmasi-simulasi', [ReservationController::class, 'simulatePayment'])
     ->middleware('throttle:10,1')
     ->name('reservations.payment.simulate');
+Route::get('/hasil-foto/{reservation}/{result}', [ReservationController::class, 'downloadResultFile'])
+    ->name('reservations.results.download');
 
 /*
 |--------------------------------------------------------------------------
@@ -101,6 +103,10 @@ Route::prefix('admin')
         Route::patch('/reservasi/{reservation}/tolak', [AdminReservationController::class, 'cancel'])->name('reservations.cancel');
         Route::patch('/reservasi/{reservation}/selesai', [AdminReservationController::class, 'complete'])->name('reservations.complete');
         Route::patch('/pembayaran/{payment}/verifikasi', [AdminReservationController::class, 'verifyPayment'])->name('payments.verify');
+        Route::post('/reservasi/{reservation}/hasil-foto', [AdminReservationController::class, 'storeResults'])->name('reservations.results.store');
+        Route::delete('/reservasi/{reservation}/hasil-foto/{result}', [AdminReservationController::class, 'destroyResult'])->name('reservations.results.destroy');
+        Route::post('/reservasi/{reservation}/kirim-hasil-email', [AdminReservationController::class, 'sendResultsEmail'])->name('reservations.results.notify-email');
+        Route::post('/reservasi/{reservation}/kirim-pengingat', [AdminReservationController::class, 'sendStudioReminder'])->name('reservations.reminder.send');
 
         Route::get('/jadwal', [AdminScheduleController::class, 'index'])->name('schedules.index');
         Route::post('/jadwal', [AdminScheduleController::class, 'store'])->name('schedules.store');
