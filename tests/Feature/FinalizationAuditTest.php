@@ -66,7 +66,7 @@ class FinalizationAuditTest extends TestCase
 
         $this->assertCount(3, $customerEmails);
         $this->assertEqualsCanonicalizing(
-            ['dimas@bingkai.test', 'nadia@bingkai.test', 'rani@bingkai.test'],
+            ['dimas@kokoroom.test', 'nadia@kokoroom.test', 'rani@kokoroom.test'],
             $customerEmails->all()
         );
 
