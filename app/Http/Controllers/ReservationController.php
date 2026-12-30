@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\Testimonial;
 use App\Services\ReservationService;
 use DateTimeImmutable;
@@ -44,9 +45,12 @@ class ReservationController extends Controller
             ->latest('id')
             ->paginate(10);
 
-        $paymentMethods = PaymentMethod::cases();
+        $reservations->getCollection()->each(fn (Reservation $reservation): string => $reservation->ensureTrackingToken());
 
-        return view('reservations.index', compact('reservations', 'paymentMethods'));
+        $paymentMethods = PaymentMethod::cases();
+        ['bankInfo' => $bankInfo, 'qrisImageUrl' => $qrisImageUrl] = $this->paymentDisplayData();
+
+        return view('reservations.index', compact('reservations', 'paymentMethods', 'bankInfo', 'qrisImageUrl'));
     }
 
     /**
@@ -72,7 +76,9 @@ class ReservationController extends Controller
             ? (int) $rawPackageId
             : null;
 
-        $selectedDate = $this->resolveSelectedDate(old('date', $request->query('date')));
+        $rawDate = old('date', $request->query('date'));
+        $hasExplicitDate = is_string($rawDate) && trim($rawDate) !== '';
+        $selectedDate = $this->resolveSelectedDate($rawDate);
 
         $initialService = $selectedPackageId !== null
             ? $services->first(fn (Service $item) => $item->packages->contains('id', $selectedPackageId))
@@ -87,9 +93,23 @@ class ReservationController extends Controller
             ? $service->availableSchedulesFor($initialService->id, $selectedDate)
             : collect();
 
+        // Bila dibuka tanpa tanggal eksplisit (mis. malam hari saat semua slot hari ini sudah lewat),
+        // otomatis geser ke besok agar slot jam langsung siap dipilih.
+        if (
+            ! $hasExplicitDate
+            && $initialService !== null
+            && $selectedDate === today()->toDateString()
+            && $initialSlots->isEmpty()
+        ) {
+            $selectedDate = today()->addDay()->toDateString();
+            $initialSlots = $service->availableSchedulesFor($initialService->id, $selectedDate);
+        }
+
         $initialAllSlots = $initialService !== null
             ? $service->schedulesForDateWithStatus($initialService->id, $selectedDate)
             : collect();
+
+        ['bankInfo' => $bankInfo, 'qrisImageUrl' => $qrisImageUrl] = $this->paymentDisplayData();
 
         return view('reservations.create', compact(
             'services',
@@ -99,6 +119,8 @@ class ReservationController extends Controller
             'selectedDate',
             'initialSlots',
             'initialAllSlots',
+            'bankInfo',
+            'qrisImageUrl',
         ));
     }
 
@@ -228,8 +250,51 @@ class ReservationController extends Controller
             ->firstOrFail();
 
         $paymentMethods = PaymentMethod::cases();
+        ['bankInfo' => $bankInfo, 'qrisImageUrl' => $qrisImageUrl] = $this->paymentDisplayData();
 
-        return view('reservations.track-show', compact('reservation', 'paymentMethods'));
+        return view('reservations.track-show', compact('reservation', 'paymentMethods', 'bankInfo', 'qrisImageUrl'));
+    }
+
+    /**
+     * Konfirmasi pembayaran instan pada mode simulasi demo berdasarkan token pelacakan.
+     */
+    public function simulatePayment(
+        Request $request,
+        string $token,
+        ReservationService $service,
+    ): RedirectResponse {
+        $reservation = Reservation::query()
+            ->where('tracking_token', $token)
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            'payment_method' => ['nullable', 'string', Rule::enum(PaymentMethod::class)],
+        ], [
+            'payment_method.enum' => 'Metode pembayaran yang dipilih tidak valid.',
+        ]);
+
+        $method = filled($validated['payment_method'] ?? null)
+            ? PaymentMethod::from($validated['payment_method'])
+            : null;
+
+        try {
+            $service->simulateInstantPayment($reservation, $method);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $redirectUrl = (
+            $request->input('return_to') === 'index'
+            && $request->user() !== null
+            && $reservation->user_id === $request->user()->id
+        )
+            ? route('reservations.index')
+            : route('reservations.track.show', ['token' => $reservation->tracking_token]);
+
+        return redirect($redirectUrl)->with(
+            'success',
+            'Pembayaran berhasil dikonfirmasi (Mode Simulasi Demo)! Reservasi '.$reservation->code.' kini berstatus Dikonfirmasi.',
+        );
     }
 
     /**
@@ -350,6 +415,30 @@ class ReservationController extends Controller
     }
 
     /**
+     * Data tampilan pembayaran non-tunai (rekening bank dan gambar QRIS demo).
+     *
+     * @return array{bankInfo: array{bank_name: string, bank_account_name: string, bank_account_number: string}, qrisImageUrl: string}
+     */
+    private function paymentDisplayData(): array
+    {
+        $bankInfo = Setting::bankInfo();
+        if (blank($bankInfo['bank_name'] ?? null)) {
+            $bankInfo['bank_name'] = 'BCA';
+        }
+        if (blank($bankInfo['bank_account_name'] ?? null)) {
+            $bankInfo['bank_account_name'] = Setting::brandName().' Studio';
+        }
+        if (blank($bankInfo['bank_account_number'] ?? null)) {
+            $bankInfo['bank_account_number'] = '1234-5678-9012';
+        }
+
+        return [
+            'bankInfo' => $bankInfo,
+            'qrisImageUrl' => asset('images/qris-kokoroom-demo.svg'),
+        ];
+    }
+
+    /**
      * Periksa apakah kontak yang dimasukkan cocok dengan email atau nomor telepon reservasi.
      */
     private function matchesReservationContact(Reservation $reservation, string $contact): bool
@@ -393,18 +482,22 @@ class ReservationController extends Controller
     }
 
     /**
-     * Pastikan tanggal terpilih valid dalam format Y-m-d; jika tidak, gunakan tanggal hari ini.
+     * Pastikan tanggal terpilih valid dalam format Y-m-d serta berada dalam rentang hari ini s.d. batas pemesanan.
      */
     private function resolveSelectedDate(mixed $rawDate): string
     {
+        $today = today()->toDateString();
+        $horizonYears = max(1, (int) config('studio.booking_horizon_years', 5));
+        $maxDate = today()->addYears($horizonYears)->toDateString();
+
         if (is_string($rawDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate) === 1) {
             $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $rawDate);
 
-            if ($parsed !== false && $parsed->format('Y-m-d') === $rawDate) {
+            if ($parsed !== false && $parsed->format('Y-m-d') === $rawDate && $rawDate >= $today && $rawDate <= $maxDate) {
                 return $rawDate;
             }
         }
 
-        return today()->toDateString();
+        return $today;
     }
 }

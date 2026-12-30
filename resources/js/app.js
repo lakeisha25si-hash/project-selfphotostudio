@@ -139,14 +139,18 @@ function initReservationForm() {
     const addressInput = document.getElementById('ondemand-address');
     const districtInputs = Array.from(form.querySelectorAll('[name="district"]'));
 
-    const proofInput = document.getElementById('proof-file');
-    const proofHint = document.getElementById('proof-hint');
+    const transferPanel = document.getElementById('payment-panel-transfer');
+    const qrisPanel = document.getElementById('payment-panel-qris');
+    const transferAmount = document.getElementById('transfer-amount');
+    const qrisAmount = document.getElementById('qris-amount');
 
     const summaryService = document.getElementById('summary-service');
     const summaryPackage = document.getElementById('summary-package');
     const summaryPackagePrice = document.getElementById('summary-package-price');
     const summaryTransportFee = document.getElementById('summary-transport-fee');
     const summaryTotal = document.getElementById('summary-total');
+    const summaryFacilitiesWrap = document.getElementById('summary-facilities-wrap');
+    const summaryFacilitiesList = document.getElementById('summary-facilities');
 
     let activeFetchController = null;
 
@@ -195,16 +199,14 @@ function initReservationForm() {
 
     function syncPaymentRequirement() {
         const selectedPayment = form.querySelector('input[name="payment_method"]:checked');
-        const isCash = selectedPayment?.value === 'tunai';
+        const isQris = selectedPayment?.value === 'qris';
 
-        if (proofInput) {
-            proofInput.required = !isCash;
+        if (transferPanel) {
+            transferPanel.classList.toggle('hidden', isQris);
         }
 
-        if (proofHint) {
-            proofHint.textContent = isCash
-                ? 'Opsional untuk metode Tunai. Anda dapat membayar di lokasi atau tetap mengunggah bukti jika ada (JPG/PNG, maksimal 2 MB).'
-                : 'Wajib unggah bukti pembayaran untuk Transfer Bank & QRIS (format JPG/PNG, maksimal 2 MB).';
+        if (qrisPanel) {
+            qrisPanel.classList.toggle('hidden', !isQris);
         }
     }
 
@@ -217,6 +219,7 @@ function initReservationForm() {
         const packagePrice = Number(selectedPackage?.dataset.price || 0);
         const transportFee = getTransportFee(isOnDemand);
         const total = packagePrice + transportFee;
+        const formattedTotal = formatRupiah(total);
 
         if (summaryService) {
             summaryService.textContent = serviceName;
@@ -235,7 +238,80 @@ function initReservationForm() {
         }
 
         if (summaryTotal) {
-            summaryTotal.textContent = formatRupiah(total);
+            summaryTotal.textContent = formattedTotal;
+        }
+
+        if (transferAmount) {
+            transferAmount.textContent = formattedTotal;
+        }
+
+        if (qrisAmount) {
+            qrisAmount.textContent = formattedTotal;
+        }
+
+        if (summaryFacilitiesWrap && summaryFacilitiesList) {
+            const rawFacilities = selectedPackage?.dataset.facilities || '';
+            const items = rawFacilities
+                .split('|')
+                .map((item) => item.trim())
+                .filter((item) => item.length > 0);
+
+            summaryFacilitiesList.replaceChildren();
+
+            if (items.length === 0) {
+                summaryFacilitiesWrap.classList.add('hidden');
+            } else {
+                const fragment = document.createDocumentFragment();
+                items.forEach((name) => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-start gap-2';
+
+                    const dot = document.createElement('span');
+                    dot.className = 'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sage-deep';
+                    dot.setAttribute('aria-hidden', 'true');
+
+                    const label = document.createElement('span');
+                    label.textContent = name;
+
+                    li.append(dot, label);
+                    fragment.appendChild(li);
+                });
+                summaryFacilitiesList.appendChild(fragment);
+                summaryFacilitiesWrap.classList.remove('hidden');
+            }
+        }
+
+        const selectedCard = document.getElementById('selected-package-card');
+        if (selectedCard && selectedPackage) {
+            const cardService = document.getElementById('selected-package-service');
+            const cardName = document.getElementById('selected-package-name');
+            const cardPrice = document.getElementById('selected-package-price');
+            const cardDuration = document.getElementById('selected-package-duration');
+            const cardMaxPeople = document.getElementById('selected-package-max-people');
+            const cardDescription = document.getElementById('selected-package-description');
+
+            if (cardService) {
+                cardService.textContent = serviceName;
+                cardService.classList.toggle('badge-info', isOnDemand);
+                cardService.classList.toggle('badge-success', !isOnDemand);
+            }
+            if (cardName) {
+                cardName.textContent = packageName;
+            }
+            if (cardPrice) {
+                cardPrice.textContent = formatRupiah(packagePrice);
+            }
+            if (cardDuration) {
+                cardDuration.textContent = `${selectedPackage.dataset.duration || '0'} menit`;
+            }
+            if (cardMaxPeople) {
+                cardMaxPeople.textContent = `Maks. ${selectedPackage.dataset.maxPeople || '0'} orang`;
+            }
+            if (cardDescription) {
+                const desc = (selectedPackage.dataset.description || '').trim();
+                cardDescription.textContent = desc;
+                cardDescription.classList.toggle('hidden', desc.length === 0);
+            }
         }
     }
 
@@ -516,6 +592,75 @@ function initParallax() {
     window.addEventListener('resize', requestTick, { passive: true });
 }
 
+function copyTextFallback(text) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    let copied = false;
+
+    try {
+        copied = document.execCommand('copy');
+    } catch {
+        copied = false;
+    }
+
+    textarea.remove();
+
+    return copied;
+}
+
+function initCopyButtons() {
+    document.querySelectorAll('[data-copy-text]').forEach((button) => {
+        let resetTimer = null;
+
+        button.addEventListener('click', async () => {
+            const text = button.dataset.copyText || '';
+
+            if (!text) {
+                return;
+            }
+
+            let copied = false;
+
+            if (navigator.clipboard?.writeText) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    copied = true;
+                } catch {
+                    copied = copyTextFallback(text);
+                }
+            } else {
+                copied = copyTextFallback(text);
+            }
+
+            if (!copied) {
+                return;
+            }
+
+            if (!button.dataset.originalLabel) {
+                button.dataset.originalLabel = button.textContent?.trim() || 'Salin';
+            }
+
+            button.textContent = 'Tersalin!';
+
+            if (resetTimer) {
+                window.clearTimeout(resetTimer);
+            }
+
+            resetTimer = window.setTimeout(() => {
+                button.textContent = button.dataset.originalLabel || 'Salin';
+                resetTimer = null;
+            }, 2000);
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initToggles();
     initPasswordToggle();
@@ -523,6 +668,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initReveal();
     initLoadingForms();
     initReservationForm();
+    initCopyButtons();
     initShrinkingHeader();
     initParallax();
 });

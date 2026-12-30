@@ -8,7 +8,16 @@
 
     $services = $services ?? collect();
     $transportZones = $transportZones ?? [];
-    $paymentMethods = $paymentMethods ?? PaymentMethod::cases();
+    $paymentMethods = array_values(array_filter(
+        $paymentMethods ?? PaymentMethod::cases(),
+        fn (PaymentMethod $method): bool => in_array($method, [PaymentMethod::Transfer, PaymentMethod::Qris], true)
+    ));
+    $bankInfo = $bankInfo ?? [
+        'bank_name' => 'BCA',
+        'bank_account_name' => ($brandName ?? 'KOKOROOM').' Studio',
+        'bank_account_number' => '1234-5678-9012',
+    ];
+    $qrisImageUrl = $qrisImageUrl ?? asset('images/qris-kokoroom-demo.svg');
     $selectedPackageId = old('package_id', $selectedPackageId ?? null);
     $selectedDate = old('date', $selectedDate ?? today()->toDateString());
     $initialSlotsCollection = collect($initialAllSlots ?? $initialSlots ?? []);
@@ -34,7 +43,10 @@
     $initialTotalPrice = $initialPackagePrice + $initialTransportFee;
 
     $selectedPaymentMethod = old('payment_method', PaymentMethod::Transfer->value);
-    $isCashSelected = $selectedPaymentMethod === PaymentMethod::Cash->value;
+    if (! in_array($selectedPaymentMethod, [PaymentMethod::Transfer->value, PaymentMethod::Qris->value], true)) {
+        $selectedPaymentMethod = PaymentMethod::Transfer->value;
+    }
+    $isQrisSelected = $selectedPaymentMethod === PaymentMethod::Qris->value;
 @endphp
 
 @section('content')
@@ -83,16 +95,71 @@
                 <div class="space-y-8 lg:col-span-8">
                     {{-- Bagian 1: Pilih Layanan & Paket --}}
                     <section class="card space-y-6" aria-labelledby="heading-pilih-paket">
-                        <div>
-                            <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Langkah 1</p>
-                            <h2 id="heading-pilih-paket" class="mt-1 text-heading font-bold text-ink">
-                                Pilih Layanan &amp; Paket
-                            </h2>
-                            <p class="mt-1 text-sm text-ink-soft">
-                                Pilih satu paket dari layanan Sesi di Studio atau On-Demand ke Rumah.
-                            </p>
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-widest text-sage-deep">Langkah 1</p>
+                                <h2 id="heading-pilih-paket" class="mt-1 text-heading font-bold text-ink">
+                                    {{ $selectedPackage ? 'Paket yang Dipilih' : 'Pilih Layanan & Paket' }}
+                                </h2>
+                                <p class="mt-1 text-sm text-ink-soft">
+                                    {{ $selectedPackage ? 'Pastikan paket di bawah sudah sesuai sebelum memilih tanggal dan jam sesi.' : 'Pilih satu paket dari layanan Sesi di Studio atau On-Demand ke Rumah.' }}
+                                </p>
+                            </div>
+
+                            @if ($selectedPackage)
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary btn-sm"
+                                    data-toggle-target="#change-package-panel"
+                                    aria-expanded="false"
+                                    aria-controls="change-package-panel"
+                                >
+                                    Ganti paket
+                                </button>
+                            @endif
                         </div>
 
+                        @if ($selectedPackage)
+                            <div
+                                id="selected-package-card"
+                                class="rounded-card border-2 border-accent bg-accent-soft/20 p-5 shadow-pop"
+                            >
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <span
+                                            id="selected-package-service"
+                                            class="badge {{ $isOnDemandSelected ? 'badge-info' : 'badge-success' }}"
+                                        >
+                                            {{ $selectedService?->name ?? 'Self Photo' }}
+                                        </span>
+                                        <h3 id="selected-package-name" class="mt-2 font-display text-2xl font-bold text-ink">
+                                            {{ $selectedPackage->name }}
+                                        </h3>
+                                    </div>
+                                    <p id="selected-package-price" class="font-display text-2xl font-bold text-accent-deep">
+                                        Rp {{ number_format($selectedPackage->price, 0, ',', '.') }}
+                                    </p>
+                                </div>
+
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+                                    <span id="selected-package-duration" class="rounded-full bg-white px-3 py-1 text-ink">
+                                        {{ $selectedPackage->duration_minutes }} menit
+                                    </span>
+                                    <span id="selected-package-max-people" class="rounded-full bg-white px-3 py-1 text-ink">
+                                        Maks. {{ $selectedPackage->max_people }} orang
+                                    </span>
+                                </div>
+
+                                <p
+                                    id="selected-package-description"
+                                    class="mt-3 text-sm text-ink-soft {{ $selectedPackage->description ? '' : 'hidden' }}"
+                                >
+                                    {{ $selectedPackage->description }}
+                                </p>
+                            </div>
+                        @endif
+
+                        <div id="change-package-panel" class="space-y-6 {{ $selectedPackage ? 'hidden' : '' }}">
                         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter jenis layanan">
                             <button
                                 type="button"
@@ -163,6 +230,10 @@
                                                             data-price="{{ $package->price }}"
                                                             data-name="{{ $package->name }}"
                                                             data-service-name="{{ $service->name }}"
+                                                            data-duration="{{ $package->duration_minutes }}"
+                                                            data-max-people="{{ $package->max_people }}"
+                                                            data-description="{{ $package->description ?? '' }}"
+                                                            data-facilities="{{ $package->facilities->pluck('name')->implode('|') }}"
                                                             class="mt-1 size-4 shrink-0 accent-accent"
                                                             @checked((int) $selectedPackageId === $package->id)
                                                             required
@@ -199,26 +270,13 @@
                                                             {{ $package->description }}
                                                         </p>
                                                     @endif
-
-                                                    @if ($package->facilities->isNotEmpty())
-                                                        <div class="mt-3 border-t border-cream-deep pl-7 pt-3">
-                                                            <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Fasilitas</p>
-                                                            <ul class="mt-1.5 space-y-1 text-xs text-ink-soft">
-                                                                @foreach ($package->facilities as $facility)
-                                                                    <li class="flex items-start gap-2">
-                                                                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sage-deep" aria-hidden="true"></span>
-                                                                        <span>{{ $facility->name }}</span>
-                                                                    </li>
-                                                                @endforeach
-                                                            </ul>
-                                                        </div>
-                                                    @endif
                                                 </label>
                                             @endforeach
                                         </div>
                                     @endif
                                 </div>
                             @endforeach
+                        </div>
                         </div>
 
                         @error('package_id')
@@ -245,10 +303,12 @@
                                 name="date"
                                 type="date"
                                 min="{{ today()->toDateString() }}"
+                                max="{{ today()->addYears((int) config('studio.booking_horizon_years', 5))->toDateString() }}"
                                 value="{{ $selectedDate }}"
                                 class="field-input @error('date') field-input-error @enderror"
                                 required
                             >
+                            <p class="field-hint">Jadwal tersedia mulai hari ini hingga {{ (int) config('studio.booking_horizon_years', 5) }} tahun ke depan.</p>
                             @error('date')
                                 <p class="field-error" role="alert">{{ $message }}</p>
                             @enderror
@@ -530,14 +590,12 @@
                         <fieldset class="space-y-3">
                             <legend class="field-label">Pilih metode pembayaran</legend>
 
-                            <div class="grid gap-3 sm:grid-cols-3">
+                            <div class="grid gap-3 sm:grid-cols-2">
                                 @foreach ($paymentMethods as $method)
                                     @php
-                                        $methodHint = match ($method) {
-                                            PaymentMethod::Transfer => 'Unggah bukti transfer bank.',
-                                            PaymentMethod::Qris => 'Unggah bukti pembayaran QRIS.',
-                                            PaymentMethod::Cash => 'Bayar langsung saat sesi berlangsung.',
-                                        };
+                                        $methodHint = $method === PaymentMethod::Qris
+                                            ? 'Pindai kode QRIS simulasi demo.'
+                                            : 'Transfer ke rekening studio yang tertera.';
                                     @endphp
 
                                     <label
@@ -566,8 +624,83 @@
                             @enderror
                         </fieldset>
 
+                        {{-- Panel instruksi pembayaran dinamis --}}
+                        <div
+                            id="payment-panel-transfer"
+                            class="space-y-4 rounded-xl border-2 border-cream-deep bg-cream p-5 {{ $isQrisSelected ? 'hidden' : '' }}"
+                        >
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Instruksi Transfer Bank</p>
+                                <span class="badge badge-info">Mode Simulasi Demo</span>
+                            </div>
+
+                            <dl class="space-y-2.5 text-sm">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <dt class="text-ink-soft">Nama Bank</dt>
+                                    <dd class="font-semibold text-ink">{{ $bankInfo['bank_name'] }}</dd>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <dt class="text-ink-soft">Nama Pemilik Rekening</dt>
+                                    <dd class="font-semibold text-ink">{{ $bankInfo['bank_account_name'] }}</dd>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-cream-deep pt-2.5">
+                                    <dt class="text-ink-soft">Nomor Rekening</dt>
+                                    <dd class="flex flex-wrap items-center gap-2">
+                                        <span class="rounded-lg border border-cream-deep bg-white px-3 py-1 font-mono text-base font-bold tracking-wider text-ink">
+                                            {{ $bankInfo['bank_account_number'] }}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            data-copy-text="{{ $bankInfo['bank_account_number'] }}"
+                                            class="btn btn-secondary btn-sm"
+                                        >
+                                            Salin
+                                        </button>
+                                    </dd>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-cream-deep pt-2.5">
+                                    <dt class="text-ink-soft">Nominal Pembayaran</dt>
+                                    <dd id="transfer-amount" class="font-display text-lg font-bold text-accent-deep">
+                                        Rp {{ number_format($initialTotalPrice, 0, ',', '.') }}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        <div
+                            id="payment-panel-qris"
+                            class="space-y-4 rounded-xl border-2 border-cream-deep bg-cream p-5 text-center {{ $isQrisSelected ? '' : 'hidden' }}"
+                        >
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-left">
+                                <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Instruksi Pembayaran QRIS</p>
+                                <span class="badge badge-info">Mode Simulasi Demo</span>
+                            </div>
+
+                            <img
+                                src="{{ $qrisImageUrl }}"
+                                alt="Kode QRIS Simulasi Demo KOKOROOM"
+                                class="mx-auto w-56 rounded-xl border border-cream-deep bg-white p-2"
+                            >
+
+                            <div class="space-y-1">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-ink-soft">Nominal Pembayaran</p>
+                                <p id="qris-amount" class="font-display text-xl font-bold text-accent-deep">
+                                    Rp {{ number_format($initialTotalPrice, 0, ',', '.') }}
+                                </p>
+                                <p class="mx-auto max-w-md text-xs text-ink-soft">
+                                    Pindai kode QRIS di atas melalui aplikasi e-wallet atau mobile banking (ilustrasi demo &mdash; bukan transaksi sungguhan).
+                                </p>
+                            </div>
+                        </div>
+
+                        <p class="rounded-xl border border-info-ink/20 bg-info-soft px-4 py-3 text-xs text-info-ink">
+                            <span class="font-bold">Mode Simulasi Demo:</span> setelah mengajukan reservasi, Anda dapat langsung menekan tombol konfirmasi pembayaran simulasi tanpa menunggu verifikasi manual.
+                        </p>
+
                         <div class="field">
-                            <label for="proof-file" class="field-label">Bukti pembayaran</label>
+                            <label for="proof-file" class="field-label">
+                                Bukti pembayaran <span class="font-normal text-ink-soft">(opsional)</span>
+                            </label>
                             <input
                                 id="proof-file"
                                 name="proof_file"
@@ -575,14 +708,9 @@
                                 accept=".jpg,.jpeg,.png"
                                 aria-describedby="proof-hint"
                                 class="field-input file:mr-4 file:rounded-full file:border-0 file:bg-sage-soft file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-sage-deep hover:file:bg-sage-deep hover:file:text-white @error('proof_file') field-input-error @enderror"
-                                @if (! $isCashSelected) required @endif
                             >
                             <p id="proof-hint" class="field-hint">
-                                @if ($isCashSelected)
-                                    Opsional untuk metode Tunai. Anda dapat membayar di lokasi atau tetap mengunggah bukti jika ada (JPG/PNG, maksimal 2 MB).
-                                @else
-                                    Wajib unggah bukti pembayaran untuk Transfer Bank &amp; QRIS (format JPG/PNG, maksimal 2 MB).
-                                @endif
+                                Opsional. Anda dapat mengunggah bukti transfer atau QRIS sekarang (format JPG/PNG, maksimal 2 MB) maupun langsung menggunakan tombol konfirmasi pembayaran simulasi demo setelah reservasi dibuat.
                             </p>
                             @error('proof_file')
                                 <p class="field-error" role="alert">{{ $message }}</p>
@@ -644,6 +772,24 @@
                                 </dd>
                             </div>
                         </dl>
+
+                        @php
+                            $initialFacilities = $selectedPackage?->facilities ?? collect();
+                        @endphp
+                        <div
+                            id="summary-facilities-wrap"
+                            class="border-t border-cream-deep pt-4 {{ $initialFacilities->isEmpty() ? 'hidden' : '' }}"
+                        >
+                            <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Yang Anda dapatkan</p>
+                            <ul id="summary-facilities" class="mt-2 space-y-1 text-xs text-ink-soft">
+                                @foreach ($initialFacilities as $facility)
+                                    <li class="flex items-start gap-2">
+                                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sage-deep" aria-hidden="true"></span>
+                                        <span>{{ $facility->name }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
 
                         <div class="flex items-baseline justify-between gap-4 border-t-2 border-cream-deep pt-4">
                             <span class="font-semibold text-ink">Total Tagihan</span>

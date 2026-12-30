@@ -438,7 +438,7 @@ class AdminOperationalTest extends TestCase
         $this->actingAs($firstCustomer)->post(route('reservations.store'), [
             'package_id' => $package->id,
             'schedule_id' => $pendingSchedule->id,
-            'payment_method' => PaymentMethod::Cash->value,
+            'payment_method' => PaymentMethod::Transfer->value,
         ])->assertRedirect(route('reservations.index'));
 
         $pendingReservation = Reservation::query()->where('schedule_id', $pendingSchedule->id)->firstOrFail();
@@ -468,7 +468,7 @@ class AdminOperationalTest extends TestCase
         $this->actingAs($secondCustomer)->post(route('reservations.store'), [
             'package_id' => $package->id,
             'schedule_id' => $pendingSchedule->id,
-            'payment_method' => PaymentMethod::Cash->value,
+            'payment_method' => PaymentMethod::Transfer->value,
         ])->assertRedirect(route('reservations.index'));
 
         $rebooked = Reservation::query()
@@ -496,7 +496,7 @@ class AdminOperationalTest extends TestCase
         $this->actingAs($secondCustomer)->post(route('reservations.store'), [
             'package_id' => $package->id,
             'schedule_id' => $confirmedSchedule->id,
-            'payment_method' => PaymentMethod::Cash->value,
+            'payment_method' => PaymentMethod::Transfer->value,
         ])->assertRedirect(route('reservations.index'));
         $this->assertFalse($confirmedSchedule->fresh()->is_available);
 
