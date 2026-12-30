@@ -7,7 +7,10 @@
     use App\Enums\PaymentStatus;
     use App\Enums\ReservationStatus;
 
-    $paymentMethods = $paymentMethods ?? PaymentMethod::cases();
+    $paymentMethods = array_values(array_filter(
+        $paymentMethods ?? PaymentMethod::cases(),
+        fn (PaymentMethod $method): bool => in_array($method, [PaymentMethod::Transfer, PaymentMethod::Qris], true)
+    ));
 @endphp
 
 @section('content')
@@ -70,6 +73,12 @@
                             && (! $hasUploadedProof || $isLatestRejected);
 
                         $defaultProofMethod = $latestPayment?->method?->value ?? PaymentMethod::Transfer->value;
+                        if (! in_array($defaultProofMethod, [PaymentMethod::Transfer->value, PaymentMethod::Qris->value], true)) {
+                            $defaultProofMethod = PaymentMethod::Transfer->value;
+                        }
+                        $canSimulatePayment = $reservation->status !== ReservationStatus::Cancelled
+                            && ! $hasPaidPayment
+                            && filled($reservation->tracking_token);
                     @endphp
 
                     <article class="card space-y-6" aria-labelledby="reservation-heading-{{ $reservation->id }}">
@@ -176,71 +185,111 @@
                                 </ul>
                             @endif
 
-                            @if ($canUploadProof)
-                                <form
-                                    method="POST"
-                                    action="{{ route('reservations.payment-proof.store', $reservation) }}"
-                                    enctype="multipart/form-data"
-                                    data-loading
-                                    class="rounded-xl border-2 border-dashed border-sage/50 bg-cream p-4 space-y-4"
-                                >
-                                    @csrf
-
-                                    <div>
-                                        <p class="text-sm font-bold text-ink">
-                                            {{ $isLatestRejected ? 'Unggah ulang bukti pembayaran' : 'Unggah bukti pembayaran' }}
+                            @if ($canSimulatePayment)
+                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent-soft/25 p-4">
+                                    <div class="space-y-0.5">
+                                        <p class="text-sm font-bold text-ink">Menunggu Pembayaran</p>
+                                        <p class="text-xs text-ink-soft">
+                                            Mode Simulasi Demo: selesaikan pembayaran Transfer Bank / QRIS secara instan atau lihat instruksi lengkap.
                                         </p>
-                                        <p class="mt-0.5 text-xs text-ink-soft">
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <form
+                                            method="POST"
+                                            action="{{ route('reservations.payment.simulate', $reservation->tracking_token) }}"
+                                            data-loading
+                                        >
+                                            @csrf
+                                            <input type="hidden" name="return_to" value="index">
+                                            <input type="hidden" name="payment_method" value="{{ $defaultProofMethod }}">
+                                            <x-button
+                                                type="submit"
+                                                variant="primary"
+                                                size="sm"
+                                                data-loading-text="Memproses..."
+                                            >
+                                                Bayar Sekarang (Simulasi Demo)
+                                            </x-button>
+                                        </form>
+
+                                        <x-button
+                                            :href="route('reservations.track.show', $reservation->tracking_token)"
+                                            variant="secondary"
+                                            size="sm"
+                                        >
+                                            Instruksi &amp; Detail
+                                        </x-button>
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if ($canUploadProof)
+                                <details class="rounded-xl border border-dashed border-sage/50 bg-cream p-4">
+                                    <summary class="cursor-pointer select-none text-sm font-semibold text-ink hover:text-sage-deep">
+                                        {{ $isLatestRejected ? 'Opsional: unggah ulang bukti pembayaran manual' : 'Opsional: unggah bukti pembayaran manual' }}
+                                    </summary>
+
+                                    <form
+                                        method="POST"
+                                        action="{{ route('reservations.payment-proof.store', $reservation) }}"
+                                        enctype="multipart/form-data"
+                                        data-loading
+                                        class="mt-4 space-y-4 border-t border-cream-deep pt-4"
+                                    >
+                                        @csrf
+
+                                        <p class="text-xs text-ink-soft">
                                             @if ($isLatestRejected)
                                                 Pembayaran sebelumnya ditolak. Silakan kirim ulang bukti pembayaran yang valid (JPG/PNG, maksimal 2 MB).
                                             @else
-                                                Lengkapi pembayaran dengan mengunggah bukti bayar (JPG/PNG, maksimal 2 MB).
+                                                Lengkapi pembayaran dengan mengunggah bukti bayar manual (JPG/PNG, maksimal 2 MB).
                                             @endif
                                         </p>
-                                    </div>
 
-                                    <div class="grid gap-4 md:grid-cols-12 md:items-end">
-                                        <div class="field md:col-span-4">
-                                            <label for="proof-method-{{ $reservation->id }}" class="field-label">Metode bayar</label>
-                                            <select
-                                                id="proof-method-{{ $reservation->id }}"
-                                                name="payment_method"
-                                                class="field-input"
-                                                required
-                                            >
-                                                @foreach ($paymentMethods as $method)
-                                                    <option value="{{ $method->value }}" @selected($defaultProofMethod === $method->value)>
-                                                        {{ $method->label() }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
+                                        <div class="grid gap-4 md:grid-cols-12 md:items-end">
+                                            <div class="field md:col-span-4">
+                                                <label for="proof-method-{{ $reservation->id }}" class="field-label">Metode bayar</label>
+                                                <select
+                                                    id="proof-method-{{ $reservation->id }}"
+                                                    name="payment_method"
+                                                    class="field-input"
+                                                    required
+                                                >
+                                                    @foreach ($paymentMethods as $method)
+                                                        <option value="{{ $method->value }}" @selected($defaultProofMethod === $method->value)>
+                                                            {{ $method->label() }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
 
-                                        <div class="field md:col-span-5">
-                                            <label for="proof-file-{{ $reservation->id }}" class="field-label">File bukti (JPG/PNG)</label>
-                                            <input
-                                                id="proof-file-{{ $reservation->id }}"
-                                                name="proof_file"
-                                                type="file"
-                                                accept=".jpg,.jpeg,.png"
-                                                class="field-input file:mr-3 file:rounded-full file:border-0 file:bg-sage-soft file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sage-deep"
-                                                required
-                                            >
-                                        </div>
+                                            <div class="field md:col-span-5">
+                                                <label for="proof-file-{{ $reservation->id }}" class="field-label">File bukti (JPG/PNG)</label>
+                                                <input
+                                                    id="proof-file-{{ $reservation->id }}"
+                                                    name="proof_file"
+                                                    type="file"
+                                                    accept=".jpg,.jpeg,.png"
+                                                    class="field-input file:mr-3 file:rounded-full file:border-0 file:bg-sage-soft file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sage-deep"
+                                                    required
+                                                >
+                                            </div>
 
-                                        <div class="md:col-span-3">
-                                            <x-button
-                                                type="submit"
-                                                variant="dark"
-                                                size="sm"
-                                                class="w-full"
-                                                data-loading-text="Mengunggah..."
-                                            >
-                                                Kirim Bukti
-                                            </x-button>
+                                            <div class="md:col-span-3">
+                                                <x-button
+                                                    type="submit"
+                                                    variant="dark"
+                                                    size="sm"
+                                                    class="w-full"
+                                                    data-loading-text="Mengunggah..."
+                                                >
+                                                    Kirim Bukti
+                                                </x-button>
+                                            </div>
                                         </div>
-                                    </div>
-                                </form>
+                                    </form>
+                                </details>
                             @endif
                         </section>
 

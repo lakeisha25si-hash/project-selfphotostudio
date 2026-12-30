@@ -139,8 +139,10 @@ function initReservationForm() {
     const addressInput = document.getElementById('ondemand-address');
     const districtInputs = Array.from(form.querySelectorAll('[name="district"]'));
 
-    const proofInput = document.getElementById('proof-file');
-    const proofHint = document.getElementById('proof-hint');
+    const transferPanel = document.getElementById('payment-panel-transfer');
+    const qrisPanel = document.getElementById('payment-panel-qris');
+    const transferAmount = document.getElementById('transfer-amount');
+    const qrisAmount = document.getElementById('qris-amount');
 
     const summaryService = document.getElementById('summary-service');
     const summaryPackage = document.getElementById('summary-package');
@@ -195,16 +197,14 @@ function initReservationForm() {
 
     function syncPaymentRequirement() {
         const selectedPayment = form.querySelector('input[name="payment_method"]:checked');
-        const isCash = selectedPayment?.value === 'tunai';
+        const isQris = selectedPayment?.value === 'qris';
 
-        if (proofInput) {
-            proofInput.required = !isCash;
+        if (transferPanel) {
+            transferPanel.classList.toggle('hidden', isQris);
         }
 
-        if (proofHint) {
-            proofHint.textContent = isCash
-                ? 'Opsional untuk metode Tunai. Anda dapat membayar di lokasi atau tetap mengunggah bukti jika ada (JPG/PNG, maksimal 2 MB).'
-                : 'Wajib unggah bukti pembayaran untuk Transfer Bank & QRIS (format JPG/PNG, maksimal 2 MB).';
+        if (qrisPanel) {
+            qrisPanel.classList.toggle('hidden', !isQris);
         }
     }
 
@@ -217,6 +217,7 @@ function initReservationForm() {
         const packagePrice = Number(selectedPackage?.dataset.price || 0);
         const transportFee = getTransportFee(isOnDemand);
         const total = packagePrice + transportFee;
+        const formattedTotal = formatRupiah(total);
 
         if (summaryService) {
             summaryService.textContent = serviceName;
@@ -235,7 +236,15 @@ function initReservationForm() {
         }
 
         if (summaryTotal) {
-            summaryTotal.textContent = formatRupiah(total);
+            summaryTotal.textContent = formattedTotal;
+        }
+
+        if (transferAmount) {
+            transferAmount.textContent = formattedTotal;
+        }
+
+        if (qrisAmount) {
+            qrisAmount.textContent = formattedTotal;
         }
     }
 
@@ -516,6 +525,75 @@ function initParallax() {
     window.addEventListener('resize', requestTick, { passive: true });
 }
 
+function copyTextFallback(text) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    let copied = false;
+
+    try {
+        copied = document.execCommand('copy');
+    } catch {
+        copied = false;
+    }
+
+    textarea.remove();
+
+    return copied;
+}
+
+function initCopyButtons() {
+    document.querySelectorAll('[data-copy-text]').forEach((button) => {
+        let resetTimer = null;
+
+        button.addEventListener('click', async () => {
+            const text = button.dataset.copyText || '';
+
+            if (!text) {
+                return;
+            }
+
+            let copied = false;
+
+            if (navigator.clipboard?.writeText) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    copied = true;
+                } catch {
+                    copied = copyTextFallback(text);
+                }
+            } else {
+                copied = copyTextFallback(text);
+            }
+
+            if (!copied) {
+                return;
+            }
+
+            if (!button.dataset.originalLabel) {
+                button.dataset.originalLabel = button.textContent?.trim() || 'Salin';
+            }
+
+            button.textContent = 'Tersalin!';
+
+            if (resetTimer) {
+                window.clearTimeout(resetTimer);
+            }
+
+            resetTimer = window.setTimeout(() => {
+                button.textContent = button.dataset.originalLabel || 'Salin';
+                resetTimer = null;
+            }, 2000);
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initToggles();
     initPasswordToggle();
@@ -523,6 +601,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initReveal();
     initLoadingForms();
     initReservationForm();
+    initCopyButtons();
     initShrinkingHeader();
     initParallax();
 });

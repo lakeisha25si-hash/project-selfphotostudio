@@ -15,8 +15,20 @@
     $isLatestRejected = $latestPayment?->status === PaymentStatus::Rejected;
     $canUploadProof = $reservation->status !== ReservationStatus::Cancelled && ! $hasPaidPayment;
 
-    $paymentMethods = $paymentMethods ?? PaymentMethod::cases();
+    $paymentMethods = array_values(array_filter(
+        $paymentMethods ?? PaymentMethod::cases(),
+        fn (PaymentMethod $method): bool => in_array($method, [PaymentMethod::Transfer, PaymentMethod::Qris], true)
+    ));
+    $bankInfo = $bankInfo ?? [
+        'bank_name' => 'BCA',
+        'bank_account_name' => ($brandName ?? 'KOKOROOM').' Studio',
+        'bank_account_number' => '1234-5678-9012',
+    ];
+    $qrisImageUrl = $qrisImageUrl ?? asset('images/qris-kokoroom-demo.svg');
     $defaultProofMethod = old('payment_method', $latestPayment?->method?->value ?? PaymentMethod::Transfer->value);
+    if (! in_array($defaultProofMethod, [PaymentMethod::Transfer->value, PaymentMethod::Qris->value], true)) {
+        $defaultProofMethod = PaymentMethod::Transfer->value;
+    }
 
     $maskEmail = static function (?string $email): string {
         if (blank($email) || ! str_contains($email, '@')) {
@@ -72,13 +84,37 @@
 
         @if ($errors->any())
             <x-alert type="error" :dismissible="false">
-                <p class="font-bold">Gagal mengunggah bukti pembayaran:</p>
+                <p class="font-bold">Terjadi kendala pada permintaan pembayaran:</p>
                 <ul class="mt-1.5 list-disc space-y-1 pl-5">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
             </x-alert>
+        @endif
+
+        @if ($hasPaidPayment)
+            <div class="flex flex-col gap-3 rounded-xl border-2 border-ok-ink/30 bg-ok-soft p-5 text-ok-ink sm:flex-row sm:items-start sm:gap-4" role="status">
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/80 text-ok-ink">
+                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                </div>
+                <div class="space-y-1">
+                    <h2 class="font-display text-lg font-bold text-ok-ink">
+                        Pembayaran Berhasil &mdash; Reservasi Dikonfirmasi
+                    </h2>
+                    <p class="text-sm text-ok-ink/90">
+                        Kode booking <strong class="font-mono">{{ $reservation->code }}</strong> telah lunas dan siap untuk sesi foto Anda.
+                    </p>
+                    <p class="text-xs font-semibold text-ok-ink/85">
+                        {{ $reservation->schedule?->date?->translatedFormat('l, d F Y') ?? '-' }}
+                        @if ($reservation->schedule?->time_range)
+                            &bull; {{ $reservation->schedule->time_range }}
+                        @endif
+                    </p>
+                </div>
+            </div>
         @endif
 
         <x-card :featured="true" class="space-y-6 bg-paper">
@@ -241,70 +277,187 @@
                 @endif
 
                 @if ($canUploadProof)
-                    <form
-                        method="POST"
-                        action="{{ route('reservations.track.payment-proof.store', $reservation->tracking_token) }}"
-                        enctype="multipart/form-data"
-                        data-loading
-                        class="space-y-4 rounded-xl border-2 border-dashed border-sage/50 bg-cream p-5"
-                    >
-                        @csrf
-
-                        <div>
-                            <p class="text-sm font-bold text-ink">
-                                {{ $isLatestRejected ? 'Unggah ulang bukti pembayaran' : 'Unggah bukti pembayaran' }}
-                            </p>
-                            <p class="mt-0.5 text-xs text-ink-soft">
-                                @if ($isLatestRejected)
-                                    Pembayaran sebelumnya ditolak. Silakan unggah ulang bukti pembayaran yang valid (JPG/PNG, maksimal 2 MB).
-                                @else
-                                    Lengkapi atau perbarui bukti pembayaran Anda agar segera diverifikasi oleh admin (JPG/PNG, maksimal 2 MB).
-                                @endif
-                            </p>
+                    <div class="space-y-5 rounded-xl border-2 border-accent/30 bg-cream p-5">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <h3 class="font-display text-lg font-bold text-ink">
+                                    Instruksi Pembayaran &amp; Konfirmasi Simulasi
+                                </h3>
+                                <p class="mt-0.5 text-xs text-ink-soft">
+                                    Selesaikan pembayaran melalui Transfer Bank atau QRIS, lalu tekan tombol konfirmasi simulasi di bawah ini.
+                                </p>
+                            </div>
+                            <span class="badge badge-info">Mode Simulasi Demo UAS</span>
                         </div>
 
-                        <div class="grid gap-4 md:grid-cols-12 md:items-end">
-                            <div class="field md:col-span-4">
-                                <label for="track-proof-method" class="field-label">Metode pembayaran</label>
-                                <select
-                                    id="track-proof-method"
-                                    name="payment_method"
-                                    class="field-input @error('payment_method') field-input-error @enderror"
-                                    required
+                        <div class="grid gap-4 md:grid-cols-2">
+                            {{-- Kolom Transfer Bank --}}
+                            <div class="space-y-3 rounded-xl border border-cream-deep bg-white p-4">
+                                <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Transfer Bank</p>
+                                <dl class="space-y-2 text-sm">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <dt class="text-ink-soft">Bank</dt>
+                                        <dd class="font-semibold text-ink">{{ $bankInfo['bank_name'] }}</dd>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <dt class="text-ink-soft">Atas nama</dt>
+                                        <dd class="text-right font-semibold text-ink">{{ $bankInfo['bank_account_name'] }}</dd>
+                                    </div>
+                                    <div class="space-y-1.5 border-t border-cream-deep pt-2">
+                                        <dt class="text-xs text-ink-soft">Nomor Rekening</dt>
+                                        <dd class="flex flex-wrap items-center justify-between gap-2">
+                                            <span class="font-mono text-base font-bold tracking-wider text-ink">
+                                                {{ $bankInfo['bank_account_number'] }}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                data-copy-text="{{ $bankInfo['bank_account_number'] }}"
+                                                class="btn btn-secondary btn-sm"
+                                            >
+                                                Salin
+                                            </button>
+                                        </dd>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2 border-t border-cream-deep pt-2">
+                                        <dt class="text-ink-soft">Nominal</dt>
+                                        <dd class="font-display text-base font-bold text-accent-deep">
+                                            Rp {{ number_format($reservation->total_price, 0, ',', '.') }}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            {{-- Kolom QRIS --}}
+                            <div class="flex flex-col items-center justify-between gap-3 rounded-xl border border-cream-deep bg-white p-4 text-center">
+                                <p class="self-start text-xs font-bold uppercase tracking-wider text-sage-deep">QRIS</p>
+                                <img
+                                    src="{{ $qrisImageUrl }}"
+                                    alt="Kode QRIS Simulasi Demo KOKOROOM"
+                                    class="mx-auto w-44 rounded-xl border border-cream-deep bg-white p-2"
                                 >
+                                <div class="space-y-0.5">
+                                    <p class="text-xs text-ink-soft">Nominal pembayaran</p>
+                                    <p class="font-display text-base font-bold text-accent-deep">
+                                        Rp {{ number_format($reservation->total_price, 0, ',', '.') }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="rounded-lg border border-info-ink/20 bg-info-soft px-3.5 py-2.5 text-xs text-info-ink">
+                            <span class="font-bold">Catatan Demo:</span> Ini adalah <span class="font-semibold">Mode Simulasi Demo UAS</span>, bukan transaksi uang sungguhan. Menekan tombol di bawah langsung menandai pembayaran lunas dan mengonfirmasi reservasi.
+                        </p>
+
+                        <form
+                            method="POST"
+                            action="{{ route('reservations.payment.simulate', $reservation->tracking_token) }}"
+                            data-loading
+                            class="space-y-4 rounded-xl border border-cream-deep bg-white p-4"
+                        >
+                            @csrf
+
+                            <fieldset class="space-y-2">
+                                <legend class="field-label text-xs uppercase tracking-wider text-ink-soft">Pilih metode yang dibayarkan</legend>
+                                <div class="grid gap-2.5 sm:grid-cols-2">
                                     @foreach ($paymentMethods as $method)
-                                        <option value="{{ $method->value }}" @selected($defaultProofMethod === $method->value)>
-                                            {{ $method->label() }}
-                                        </option>
+                                        <label
+                                            for="simulate-method-{{ $method->value }}"
+                                            class="flex cursor-pointer items-center gap-2.5 rounded-xl border-2 border-cream-deep bg-cream px-3.5 py-2.5 text-sm font-semibold text-ink transition hover:border-sage-deep has-[:checked]:border-accent has-[:checked]:bg-accent-soft/20"
+                                        >
+                                            <input
+                                                id="simulate-method-{{ $method->value }}"
+                                                type="radio"
+                                                name="payment_method"
+                                                value="{{ $method->value }}"
+                                                class="size-4 shrink-0 accent-accent"
+                                                @checked($defaultProofMethod === $method->value)
+                                                required
+                                            >
+                                            <span>{{ $method->label() }}</span>
+                                        </label>
                                     @endforeach
-                                </select>
-                            </div>
+                                </div>
+                            </fieldset>
 
-                            <div class="field md:col-span-5">
-                                <label for="track-proof-file" class="field-label">File bukti (JPG/PNG, maks. 2 MB)</label>
-                                <input
-                                    id="track-proof-file"
-                                    name="proof_file"
-                                    type="file"
-                                    accept=".jpg,.jpeg,.png"
-                                    class="field-input file:mr-3 file:rounded-full file:border-0 file:bg-sage-soft file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sage-deep @error('proof_file') field-input-error @enderror"
-                                    required
-                                >
-                            </div>
+                            <x-button
+                                type="submit"
+                                variant="primary"
+                                class="w-full"
+                                data-loading-text="Mengonfirmasi pembayaran..."
+                            >
+                                Konfirmasi Pembayaran Sekarang (Simulasi Demo)
+                            </x-button>
+                        </form>
 
-                            <div class="md:col-span-3">
-                                <x-button
-                                    type="submit"
-                                    variant="dark"
-                                    size="sm"
-                                    class="w-full"
-                                    data-loading-text="Mengunggah..."
-                                >
-                                    Kirim Bukti
-                                </x-button>
-                            </div>
-                        </div>
-                    </form>
+                        <details
+                            class="rounded-xl border border-dashed border-sage/50 bg-white/70 p-4"
+                            @if ($errors->has('proof_file')) open @endif
+                        >
+                            <summary class="cursor-pointer select-none text-sm font-semibold text-ink hover:text-sage-deep">
+                                Opsional: unggah bukti pembayaran manual
+                            </summary>
+
+                            <form
+                                method="POST"
+                                action="{{ route('reservations.track.payment-proof.store', $reservation->tracking_token) }}"
+                                enctype="multipart/form-data"
+                                data-loading
+                                class="mt-4 space-y-4 border-t border-cream-deep pt-4"
+                            >
+                                @csrf
+
+                                <p class="text-xs text-ink-soft">
+                                    @if ($isLatestRejected)
+                                        Pembayaran sebelumnya ditolak. Silakan unggah ulang bukti pembayaran yang valid (JPG/PNG, maksimal 2 MB).
+                                    @else
+                                        Jika Anda ingin melampirkan bukti pembayaran untuk verifikasi manual admin, unggah file JPG/PNG maksimal 2 MB di bawah ini.
+                                    @endif
+                                </p>
+
+                                <div class="grid gap-4 md:grid-cols-12 md:items-end">
+                                    <div class="field md:col-span-4">
+                                        <label for="track-proof-method" class="field-label">Metode pembayaran</label>
+                                        <select
+                                            id="track-proof-method"
+                                            name="payment_method"
+                                            class="field-input @error('payment_method') field-input-error @enderror"
+                                            required
+                                        >
+                                            @foreach ($paymentMethods as $method)
+                                                <option value="{{ $method->value }}" @selected($defaultProofMethod === $method->value)>
+                                                    {{ $method->label() }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+
+                                    <div class="field md:col-span-5">
+                                        <label for="track-proof-file" class="field-label">File bukti (JPG/PNG, maks. 2 MB)</label>
+                                        <input
+                                            id="track-proof-file"
+                                            name="proof_file"
+                                            type="file"
+                                            accept=".jpg,.jpeg,.png"
+                                            class="field-input file:mr-3 file:rounded-full file:border-0 file:bg-sage-soft file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sage-deep @error('proof_file') field-input-error @enderror"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="md:col-span-3">
+                                        <x-button
+                                            type="submit"
+                                            variant="dark"
+                                            size="sm"
+                                            class="w-full"
+                                            data-loading-text="Mengunggah..."
+                                        >
+                                            Kirim Bukti
+                                        </x-button>
+                                    </div>
+                                </div>
+                            </form>
+                        </details>
+                    </div>
                 @endif
             </section>
         </x-card>

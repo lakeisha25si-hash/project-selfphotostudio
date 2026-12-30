@@ -8,7 +8,16 @@
 
     $services = $services ?? collect();
     $transportZones = $transportZones ?? [];
-    $paymentMethods = $paymentMethods ?? PaymentMethod::cases();
+    $paymentMethods = array_values(array_filter(
+        $paymentMethods ?? PaymentMethod::cases(),
+        fn (PaymentMethod $method): bool => in_array($method, [PaymentMethod::Transfer, PaymentMethod::Qris], true)
+    ));
+    $bankInfo = $bankInfo ?? [
+        'bank_name' => 'BCA',
+        'bank_account_name' => ($brandName ?? 'KOKOROOM').' Studio',
+        'bank_account_number' => '1234-5678-9012',
+    ];
+    $qrisImageUrl = $qrisImageUrl ?? asset('images/qris-kokoroom-demo.svg');
     $selectedPackageId = old('package_id', $selectedPackageId ?? null);
     $selectedDate = old('date', $selectedDate ?? today()->toDateString());
     $initialSlotsCollection = collect($initialAllSlots ?? $initialSlots ?? []);
@@ -34,7 +43,10 @@
     $initialTotalPrice = $initialPackagePrice + $initialTransportFee;
 
     $selectedPaymentMethod = old('payment_method', PaymentMethod::Transfer->value);
-    $isCashSelected = $selectedPaymentMethod === PaymentMethod::Cash->value;
+    if (! in_array($selectedPaymentMethod, [PaymentMethod::Transfer->value, PaymentMethod::Qris->value], true)) {
+        $selectedPaymentMethod = PaymentMethod::Transfer->value;
+    }
+    $isQrisSelected = $selectedPaymentMethod === PaymentMethod::Qris->value;
 @endphp
 
 @section('content')
@@ -530,14 +542,12 @@
                         <fieldset class="space-y-3">
                             <legend class="field-label">Pilih metode pembayaran</legend>
 
-                            <div class="grid gap-3 sm:grid-cols-3">
+                            <div class="grid gap-3 sm:grid-cols-2">
                                 @foreach ($paymentMethods as $method)
                                     @php
-                                        $methodHint = match ($method) {
-                                            PaymentMethod::Transfer => 'Unggah bukti transfer bank.',
-                                            PaymentMethod::Qris => 'Unggah bukti pembayaran QRIS.',
-                                            PaymentMethod::Cash => 'Bayar langsung saat sesi berlangsung.',
-                                        };
+                                        $methodHint = $method === PaymentMethod::Qris
+                                            ? 'Pindai kode QRIS simulasi demo.'
+                                            : 'Transfer ke rekening studio yang tertera.';
                                     @endphp
 
                                     <label
@@ -566,8 +576,83 @@
                             @enderror
                         </fieldset>
 
+                        {{-- Panel instruksi pembayaran dinamis --}}
+                        <div
+                            id="payment-panel-transfer"
+                            class="space-y-4 rounded-xl border-2 border-cream-deep bg-cream p-5 {{ $isQrisSelected ? 'hidden' : '' }}"
+                        >
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Instruksi Transfer Bank</p>
+                                <span class="badge badge-info">Mode Simulasi Demo</span>
+                            </div>
+
+                            <dl class="space-y-2.5 text-sm">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <dt class="text-ink-soft">Nama Bank</dt>
+                                    <dd class="font-semibold text-ink">{{ $bankInfo['bank_name'] }}</dd>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <dt class="text-ink-soft">Nama Pemilik Rekening</dt>
+                                    <dd class="font-semibold text-ink">{{ $bankInfo['bank_account_name'] }}</dd>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-cream-deep pt-2.5">
+                                    <dt class="text-ink-soft">Nomor Rekening</dt>
+                                    <dd class="flex flex-wrap items-center gap-2">
+                                        <span class="rounded-lg border border-cream-deep bg-white px-3 py-1 font-mono text-base font-bold tracking-wider text-ink">
+                                            {{ $bankInfo['bank_account_number'] }}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            data-copy-text="{{ $bankInfo['bank_account_number'] }}"
+                                            class="btn btn-secondary btn-sm"
+                                        >
+                                            Salin
+                                        </button>
+                                    </dd>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-cream-deep pt-2.5">
+                                    <dt class="text-ink-soft">Nominal Pembayaran</dt>
+                                    <dd id="transfer-amount" class="font-display text-lg font-bold text-accent-deep">
+                                        Rp {{ number_format($initialTotalPrice, 0, ',', '.') }}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        <div
+                            id="payment-panel-qris"
+                            class="space-y-4 rounded-xl border-2 border-cream-deep bg-cream p-5 text-center {{ $isQrisSelected ? '' : 'hidden' }}"
+                        >
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-left">
+                                <p class="text-xs font-bold uppercase tracking-wider text-sage-deep">Instruksi Pembayaran QRIS</p>
+                                <span class="badge badge-info">Mode Simulasi Demo</span>
+                            </div>
+
+                            <img
+                                src="{{ $qrisImageUrl }}"
+                                alt="Kode QRIS Simulasi Demo KOKOROOM"
+                                class="mx-auto w-56 rounded-xl border border-cream-deep bg-white p-2"
+                            >
+
+                            <div class="space-y-1">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-ink-soft">Nominal Pembayaran</p>
+                                <p id="qris-amount" class="font-display text-xl font-bold text-accent-deep">
+                                    Rp {{ number_format($initialTotalPrice, 0, ',', '.') }}
+                                </p>
+                                <p class="mx-auto max-w-md text-xs text-ink-soft">
+                                    Pindai kode QRIS di atas melalui aplikasi e-wallet atau mobile banking (ilustrasi demo &mdash; bukan transaksi sungguhan).
+                                </p>
+                            </div>
+                        </div>
+
+                        <p class="rounded-xl border border-info-ink/20 bg-info-soft px-4 py-3 text-xs text-info-ink">
+                            <span class="font-bold">Mode Simulasi Demo:</span> setelah mengajukan reservasi, Anda dapat langsung menekan tombol konfirmasi pembayaran simulasi tanpa menunggu verifikasi manual.
+                        </p>
+
                         <div class="field">
-                            <label for="proof-file" class="field-label">Bukti pembayaran</label>
+                            <label for="proof-file" class="field-label">
+                                Bukti pembayaran <span class="font-normal text-ink-soft">(opsional)</span>
+                            </label>
                             <input
                                 id="proof-file"
                                 name="proof_file"
@@ -575,14 +660,9 @@
                                 accept=".jpg,.jpeg,.png"
                                 aria-describedby="proof-hint"
                                 class="field-input file:mr-4 file:rounded-full file:border-0 file:bg-sage-soft file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-sage-deep hover:file:bg-sage-deep hover:file:text-white @error('proof_file') field-input-error @enderror"
-                                @if (! $isCashSelected) required @endif
                             >
                             <p id="proof-hint" class="field-hint">
-                                @if ($isCashSelected)
-                                    Opsional untuk metode Tunai. Anda dapat membayar di lokasi atau tetap mengunggah bukti jika ada (JPG/PNG, maksimal 2 MB).
-                                @else
-                                    Wajib unggah bukti pembayaran untuk Transfer Bank &amp; QRIS (format JPG/PNG, maksimal 2 MB).
-                                @endif
+                                Opsional. Anda dapat mengunggah bukti transfer atau QRIS sekarang (format JPG/PNG, maksimal 2 MB) maupun langsung menggunakan tombol konfirmasi pembayaran simulasi demo setelah reservasi dibuat.
                             </p>
                             @error('proof_file')
                                 <p class="field-error" role="alert">{{ $message }}</p>
